@@ -26,7 +26,7 @@ export default function AgentTrace({ trace, wasRevised }) {
           </div>
           <div>
             <h3 style={{ fontSize: "1.1rem", fontWeight: 700 }}>
-              Autonomous Agent Execution Trace (ReAct Loop)
+              How this plan came together
             </h3>
             <p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
               Inspect how the AI reasoned, invoked tools, evaluated constraints, and self-corrected.

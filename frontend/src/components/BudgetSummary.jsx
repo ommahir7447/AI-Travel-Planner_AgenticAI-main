@@ -39,7 +39,7 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
     <div className="budget-summary-panel">
       <div className="glass-card">
         <h3 style={{ fontSize: "1.2rem", fontWeight: 700, marginBottom: "1rem" }}>
-          Budget & Financial Analysis
+          Your trip budget
         </h3>
 
         {/* Progress Tracker */}
@@ -86,9 +86,9 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
             margin: "1rem 0",
             padding: "0.75rem 1rem",
             borderRadius: "var(--radius-md)",
-            background: is_within_budget ? "rgba(16, 185, 129, 0.1)" : "rgba(244, 63, 94, 0.1)",
-            border: `1px solid ${is_within_budget ? "rgba(16, 185, 129, 0.3)" : "rgba(244, 63, 94, 0.3)"}`,
-            color: is_within_budget ? "#34d399" : "#fb7185",
+            background: is_within_budget ? "var(--surface-success)" : "var(--surface-rust-tint)",
+            border: `1px solid ${is_within_budget ? "var(--border-success)" : "var(--border-rust)"}`,
+            color: is_within_budget ? "var(--color-money-strong)" : "var(--color-rust-strong)",
             fontSize: "0.85rem",
             fontWeight: 500,
           }}
@@ -104,14 +104,15 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
               justifyContent: "space-between",
               alignItems: "center",
               padding: "0.75rem 1rem",
-              background: "rgba(255, 255, 255, 0.03)",
+              background: "var(--surface-raised)",
+              border: "1px solid var(--border-warm)",
               borderRadius: "var(--radius-md)",
               marginBottom: "1rem",
               fontSize: "0.88rem",
             }}
           >
             <span style={{ color: "var(--text-secondary)" }}>Estimated Cost Per Person ({travelers} travelers):</span>
-            <span style={{ fontWeight: 700, color: "#fff" }}>
+            <span style={{ fontWeight: 700, color: "var(--text-heading)" }}>
               {per_person_cost.toLocaleString()} {currency} / person
             </span>
           </div>

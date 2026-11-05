@@ -4,7 +4,7 @@ import {
   Calendar,
   Users,
   Wallet,
-  Sparkles,
+  ArrowRight,
   Compass,
   Train,
   Utensils,
@@ -134,10 +134,10 @@ export default function TripForm({ onSubmit, isLoading }) {
     <div className="glass-card" id="trip-planner-form-card">
       <div style={{ marginBottom: "1.5rem" }}>
         <h2 style={{ fontSize: "1.5rem", fontWeight: 700, marginBottom: "0.3rem" }}>
-          Configure Your Indian Journey
+          Plan a trip that feels like yours
         </h2>
         <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>
-          Ground your travel in real research data: verified attractions, live OSRM routing, live weather, and realistic Indian Railways/transit fares.
+          Tell us where you’re going and what matters to you. We’ll shape a practical itinerary around your dates, group and budget.
         </p>
       </div>
 
@@ -243,27 +243,27 @@ export default function TripForm({ onSubmit, isLoading }) {
               <div style={{ background: "rgba(15, 22, 36, 0.8)", padding: "0.6rem 0.85rem", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
                 <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Adults (12+ yrs)</div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.25rem" }}>
-                  <button type="button" className="pill-btn" onClick={() => setAdults(Math.max(1, adults - 1))}>-</button>
+                  <button type="button" className="pill-btn" aria-label="Remove one adult" onClick={() => setAdults(Math.max(1, adults - 1))}>-</button>
                   <span style={{ fontWeight: 700, fontSize: "1rem" }}>{adults}</span>
-                  <button type="button" className="pill-btn" onClick={() => setAdults(adults + 1)}>+</button>
+                  <button type="button" className="pill-btn" aria-label="Add one adult" onClick={() => setAdults(adults + 1)}>+</button>
                 </div>
               </div>
 
               <div style={{ background: "rgba(15, 22, 36, 0.8)", padding: "0.6rem 0.85rem", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
                 <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Children (2-11 yrs)</div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.25rem" }}>
-                  <button type="button" className="pill-btn" onClick={() => setChildren(Math.max(0, children - 1))}>-</button>
+                  <button type="button" className="pill-btn" aria-label="Remove one child" onClick={() => setChildren(Math.max(0, children - 1))}>-</button>
                   <span style={{ fontWeight: 700, fontSize: "1rem" }}>{children}</span>
-                  <button type="button" className="pill-btn" onClick={() => setChildren(children + 1)}>+</button>
+                  <button type="button" className="pill-btn" aria-label="Add one child" onClick={() => setChildren(children + 1)}>+</button>
                 </div>
               </div>
 
               <div style={{ background: "rgba(15, 22, 36, 0.8)", padding: "0.6rem 0.85rem", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
                 <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Seniors (60+ yrs)</div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.25rem" }}>
-                  <button type="button" className="pill-btn" onClick={() => setSeniors(Math.max(0, seniors - 1))}>-</button>
+                  <button type="button" className="pill-btn" aria-label="Remove one senior" onClick={() => setSeniors(Math.max(0, seniors - 1))}>-</button>
                   <span style={{ fontWeight: 700, fontSize: "1rem" }}>{seniors}</span>
-                  <button type="button" className="pill-btn" onClick={() => setSeniors(seniors + 1)}>+</button>
+                  <button type="button" className="pill-btn" aria-label="Add one senior" onClick={() => setSeniors(seniors + 1)}>+</button>
                 </div>
               </div>
             </div>
@@ -416,14 +416,16 @@ export default function TripForm({ onSubmit, isLoading }) {
                 desc: "Palace resorts, private cabs/flights, fine dining, VIP boat tours",
               },
             ].map((style) => (
-              <div
+              <button
+                type="button"
                 key={style.id}
                 className={`style-card ${travelStyle === style.id ? "selected" : ""}`}
+                aria-pressed={travelStyle === style.id}
                 onClick={() => setTravelStyle(style.id)}
               >
                 <div className="style-name">{style.name}</div>
                 <div className="style-desc">{style.desc}</div>
-              </div>
+              </button>
             ))}
           </div>
         </div>
@@ -439,6 +441,7 @@ export default function TripForm({ onSubmit, isLoading }) {
                 key={interest}
                 type="button"
                 className={`pill-btn ${selectedInterests.includes(interest) ? "active" : ""}`}
+                aria-pressed={selectedInterests.includes(interest)}
                 onClick={() => toggleInterest(interest)}
               >
                 {interest}
@@ -461,8 +464,8 @@ export default function TripForm({ onSubmit, isLoading }) {
             </>
           ) : (
             <>
-              <Sparkles size={20} />
-              Deploy Research-Based AI Travel Agent
+              <ArrowRight size={18} />
+              Create my trip plan
             </>
           )}
         </button>

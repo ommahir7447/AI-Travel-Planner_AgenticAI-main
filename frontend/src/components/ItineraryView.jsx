@@ -29,6 +29,17 @@ import SafetyHub from "./SafetyHub";
 import PackingChecklist from "./PackingChecklist";
 import EcoFootprintCard from "./EcoFootprintCard";
 
+const splitHotelPrice = (price) => {
+  const match = String(price || "").match(/^(.*?)\s*\((.*)\)\s*$/);
+  return match ? { rate: match[1], detail: match[2] } : { rate: String(price || ""), detail: "" };
+};
+
+const formatSlotTime = (time) => String(time || "")
+  .replace(/\b0(\d):/g, "$1:")
+  .replace(/\s*(AM|PM)\b/gi, "")
+  .replace(/\s*[-–]\s*/g, "–")
+  .trim();
+
 export default function ItineraryView({ plan }) {
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("itinerary"); // "itinerary" | "safety" | "packing" | "eco"
@@ -77,23 +88,21 @@ export default function ItineraryView({ plan }) {
     <div id="itinerary-display-container">
       {/* Destination Header Banner */}
       <div
-        className="glass-card"
+        className="glass-card itinerary-summary-card"
         style={{
           marginBottom: "1.75rem",
-          background: "linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(6, 182, 212, 0.08) 100%)",
-          border: "1px solid rgba(99, 102, 241, 0.3)",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "1rem" }}>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.4rem", flexWrap: "wrap" }}>
-              <span className="brand-badge">{travel_style} Tier</span>
+              <span className="brand-badge itinerary-tier-pill">{travel_style} Tier</span>
               {departure_date && return_date && (
-                <span className="brand-badge" style={{ background: "rgba(245, 158, 11, 0.15)", borderColor: "rgba(245, 158, 11, 0.3)", color: "#f59e0b" }}>
+                <span className="brand-badge itinerary-date-pill">
                   Dates: {departure_date} to {return_date}
                 </span>
               )}
-              <span className="brand-badge" style={{ background: "rgba(6, 182, 212, 0.15)", borderColor: "rgba(6, 182, 212, 0.3)", color: "#38bdf8" }}>
+              <span className="brand-badge itinerary-season-pill">
                 {best_season ? `Best Season: ${best_season}` : "All Year"}
               </span>
             </div>
@@ -120,22 +129,20 @@ export default function ItineraryView({ plan }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "0.75rem", marginTop: "1.25rem" }}>
           {weather && (
             <div
+              className="itinerary-info-card climate-card"
               style={{
                 padding: "0.75rem 1rem",
-                background: "rgba(0, 0, 0, 0.35)",
                 borderRadius: "var(--radius-md)",
                 display: "flex",
                 alignItems: "flex-start",
                 gap: "0.6rem",
                 fontSize: "0.85rem",
-                color: "#7dd3fc",
-                border: "1px solid rgba(56, 189, 248, 0.25)",
               }}
             >
               <CloudSun size={18} style={{ flexShrink: 0, marginTop: "2px" }} />
               <div>
-                <strong style={{ color: "#fff" }}>Live Destination Climate:</strong> {weather.current_temperature_c}°C ({weather.condition})
-                <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "2px" }}>
+                <strong>Live Destination Climate:</strong> <span className="climate-value">{weather.current_temperature_c}°C ({weather.condition})</span>
+                <div className="itinerary-info-detail" style={{ fontSize: "0.78rem", marginTop: "2px" }}>
                   {weather.advisory}
                 </div>
               </div>
@@ -144,22 +151,20 @@ export default function ItineraryView({ plan }) {
 
           {transit_advice && (
             <div
+              className="itinerary-info-card transit-advice-card"
               style={{
                 padding: "0.75rem 1rem",
-                background: "rgba(0, 0, 0, 0.35)",
                 borderRadius: "var(--radius-md)",
                 display: "flex",
                 alignItems: "flex-start",
                 gap: "0.6rem",
                 fontSize: "0.85rem",
-                color: "#a5b4fc",
-                border: "1px solid rgba(99, 102, 241, 0.25)",
               }}
             >
               <Compass size={18} style={{ flexShrink: 0, marginTop: "2px" }} />
               <div>
-                <strong style={{ color: "#fff" }}>Local Transit & Drops:</strong>
-                <div style={{ fontSize: "0.78rem", color: "var(--text-secondary)", marginTop: "2px" }}>
+                <strong>Local Transit & Drops:</strong>
+                <div className="itinerary-info-detail" style={{ fontSize: "0.78rem", marginTop: "2px" }}>
                   {transit_advice}
                 </div>
               </div>
@@ -181,11 +186,8 @@ export default function ItineraryView({ plan }) {
         <button
           type="button"
           onClick={() => setActiveTab("itinerary")}
-          className="pill-btn"
+          className={`pill-btn itinerary-tab ${activeTab === "itinerary" ? "is-active" : ""}`}
           style={{
-            background: activeTab === "itinerary" ? "var(--primary-gradient)" : "rgba(15, 23, 42, 0.6)",
-            color: "#fff",
-            borderColor: activeTab === "itinerary" ? "transparent" : "var(--border-subtle)",
             display: "flex",
             alignItems: "center",
             gap: "0.4rem",
@@ -199,11 +201,8 @@ export default function ItineraryView({ plan }) {
         <button
           type="button"
           onClick={() => setActiveTab("safety")}
-          className="pill-btn"
+          className={`pill-btn itinerary-tab ${activeTab === "safety" ? "is-active" : ""}`}
           style={{
-            background: activeTab === "safety" ? "var(--primary-gradient)" : "rgba(15, 23, 42, 0.6)",
-            color: "#fff",
-            borderColor: activeTab === "safety" ? "transparent" : "var(--border-subtle)",
             display: "flex",
             alignItems: "center",
             gap: "0.4rem",
@@ -211,17 +210,14 @@ export default function ItineraryView({ plan }) {
             fontWeight: 700,
           }}
         >
-          <ShieldCheck size={16} color="var(--accent-emerald)" /> Emergency & Safety Net
+          <ShieldCheck size={16} /> Emergency & Safety Net
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("packing")}
-          className="pill-btn"
+          className={`pill-btn itinerary-tab ${activeTab === "packing" ? "is-active" : ""}`}
           style={{
-            background: activeTab === "packing" ? "var(--primary-gradient)" : "rgba(15, 23, 42, 0.6)",
-            color: "#fff",
-            borderColor: activeTab === "packing" ? "transparent" : "var(--border-subtle)",
             display: "flex",
             alignItems: "center",
             gap: "0.4rem",
@@ -229,17 +225,14 @@ export default function ItineraryView({ plan }) {
             fontWeight: 700,
           }}
         >
-          <Luggage size={16} color="var(--accent-cyan)" /> Packing Checklist ({plan.packing_list?.total_items || 0})
+          <Luggage size={16} /> Packing Checklist ({plan.packing_list?.total_items || 0})
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("eco")}
-          className="pill-btn"
+          className={`pill-btn itinerary-tab ${activeTab === "eco" ? "is-active" : ""}`}
           style={{
-            background: activeTab === "eco" ? "var(--primary-gradient)" : "rgba(15, 23, 42, 0.6)",
-            color: "#fff",
-            borderColor: activeTab === "eco" ? "transparent" : "var(--border-subtle)",
             display: "flex",
             alignItems: "center",
             gap: "0.4rem",
@@ -247,7 +240,7 @@ export default function ItineraryView({ plan }) {
             fontWeight: 700,
           }}
         >
-          <Leaf size={16} color="#34d399" /> Eco Score ({plan.eco_info?.eco_score?.grade || "B"})
+          <Leaf size={16} /> Eco Score ({plan.eco_info?.eco_score?.grade || "B"})
         </button>
       </div>
 
@@ -267,11 +260,11 @@ export default function ItineraryView({ plan }) {
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Train size={20} color="var(--accent-cyan)" />
               <h3 style={{ fontSize: "1.25rem", fontWeight: 700 }}>
-                Intercity Travel Options ({starting_location} to {destination})
+                Getting there: {starting_location} to {destination}
               </h3>
             </div>
             {transit_options.road_distance_km > 0 && (
-              <span className="brand-badge" style={{ background: "rgba(16, 185, 129, 0.15)", color: "#34d399", borderColor: "rgba(16, 185, 129, 0.3)" }}>
+              <span className="brand-badge route-distance-pill">
                 Route Distance: {transit_options.road_distance_km} km
               </span>
             )}
@@ -284,32 +277,29 @@ export default function ItineraryView({ plan }) {
             {transit_options.options.map((opt, idx) => (
               <div
                 key={idx}
+                className="transit-option-card"
                 style={{
-                  background: "rgba(15, 22, 36, 0.8)",
-                  border: "1px solid var(--border-subtle)",
-                  borderRadius: "var(--radius-md)",
-                  padding: "1rem",
                   display: "flex",
                   flexDirection: "column",
                   justifyContent: "space-between",
                 }}
               >
                 <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.4rem" }}>
-                    <div style={{ fontWeight: 700, fontSize: "0.98rem", color: "#fff" }}>{opt.mode}</div>
+                  <div className="transit-option-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.4rem" }}>
+                    <div className="transit-mode" style={{ fontWeight: 700, fontSize: "0.98rem" }}>{opt.mode}</div>
                     <span className="tier-badge tier-budget">{opt.tier}</span>
                   </div>
-                  <div style={{ fontSize: "0.82rem", color: "var(--accent-cyan)", marginBottom: "0.4rem" }}>
+                  <div className="transit-duration" style={{ fontSize: "0.82rem", marginBottom: "0.4rem" }}>
                     Duration: {opt.duration_formatted}
                   </div>
-                  <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.6rem" }}>
+                  <div className="transit-option-advisory" style={{ fontSize: "0.8rem", marginBottom: "0.6rem" }}>
                     {opt.advisory}
                   </div>
 
                   {opt.classes && (
                     <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.6rem" }}>
                       {opt.classes.map((cls, cIdx) => (
-                        <span key={cIdx} className="amenity-tag" style={{ fontSize: "0.72rem" }}>
+                        <span key={cIdx} className="amenity-tag transit-fare" style={{ fontSize: "0.72rem" }}>
                           {cls.class}: ₹{cls.fare_per_person.toLocaleString()}
                         </span>
                       ))}
@@ -317,10 +307,10 @@ export default function ItineraryView({ plan }) {
                   )}
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.75rem", paddingTop: "0.6rem", borderTop: "1px solid var(--border-subtle)" }}>
+                <div className="transit-option-footer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.75rem", paddingTop: "0.6rem" }}>
                   <div>
-                    <span style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>Total for {travelers} traveler(s):</span>
-                    <div style={{ fontWeight: 800, color: "var(--accent-emerald)", fontSize: "1.05rem" }}>
+                    <span className="transit-total-label" style={{ fontSize: "0.7rem" }}>Total for {travelers} traveler(s):</span>
+                    <div className="transit-total" style={{ fontWeight: 800, fontSize: "1.05rem" }}>
                       ₹{opt.total_estimated_fare?.toLocaleString()}
                     </div>
                   </div>
@@ -347,7 +337,7 @@ export default function ItineraryView({ plan }) {
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
             <Building size={20} color="var(--accent-cyan)" />
             <h3 style={{ fontSize: "1.25rem", fontWeight: 700 }}>
-              Verified Stays & Hotel Comparison ({accommodations.length} Options)
+              Places to stay ({accommodations.length} options)
             </h3>
           </div>
           <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1rem" }}>
@@ -355,7 +345,9 @@ export default function ItineraryView({ plan }) {
           </p>
 
           <div className="hotels-grid">
-            {accommodations.map((hotel, idx) => (
+            {accommodations.map((hotel, idx) => {
+              const priceParts = splitHotelPrice(hotel.price_per_night);
+              return (
               <div key={idx} className="hotel-card">
                 <div>
                   <div className="hotel-header">
@@ -365,7 +357,10 @@ export default function ItineraryView({ plan }) {
                         {hotel.type}
                       </div>
                     </div>
-                    <div className="hotel-price">{hotel.price_per_night}</div>
+                    <div className="hotel-price">
+                      <span className="hotel-nightly-rate">{priceParts.rate}</span>
+                      {priceParts.detail && <span className="hotel-room-breakdown">{priceParts.detail}</span>}
+                    </div>
                   </div>
 
                   <div className="hotel-meta">
@@ -434,7 +429,8 @@ export default function ItineraryView({ plan }) {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -445,7 +441,7 @@ export default function ItineraryView({ plan }) {
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.25rem" }}>
             <Utensils size={20} color="var(--accent-amber)" />
             <h3 style={{ fontSize: "1.25rem", fontWeight: 700 }}>
-              Regional Culinary Highlights & Must-Try Specialties
+              Local dishes to try
             </h3>
           </div>
           <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>
@@ -471,7 +467,7 @@ export default function ItineraryView({ plan }) {
       {/* Day by Day Schedule with Verified Sights & Dining Guide */}
       <div>
         <h3 style={{ fontSize: "1.35rem", fontWeight: 800, marginBottom: "1rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-          <Calendar size={22} color="var(--primary)" /> Day-by-Day Comprehensive Research Itinerary
+          <Calendar size={22} color="var(--primary)" /> Your day-by-day plan
         </h3>
 
         {itinerary.map((day) => (
@@ -486,14 +482,14 @@ export default function ItineraryView({ plan }) {
             {/* Where to Go (Morning, Afternoon, Evening) */}
             <div style={{ marginBottom: "1rem" }}>
               <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.6rem" }}>
-                Where to Go & Sightseeing Schedule
+                Places to explore
               </div>
               <div className="time-slots">
                 {/* Morning */}
                 <div className="slot-box">
                   <div className="slot-title">
                     <span style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                      <Sun size={14} color="#f59e0b" /> Morning {day.morning?.time ? `(${day.morning.time})` : ""}
+                      <Sun size={14} color="#A9523A" /> Morning{day.morning?.time ? <> · <span className="slot-time-range">{formatSlotTime(day.morning.time)}</span></> : ""}
                     </span>
                     <span className={`tier-badge ${getTierClass(day.morning?.cost_tier)}`}>
                       {day.morning?.ticket_cost || "Free"}
@@ -524,7 +520,7 @@ export default function ItineraryView({ plan }) {
                     </div>
                   )}
 
-                  <div style={{ fontWeight: 700, color: "#fff", fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
+                  <div className="slot-place-title" style={{ fontWeight: 700, fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
                     <span>{day.morning?.place_to_visit || day.morning?.activity}</span>
                     {day.morning?.map_url && (
                       <a href={day.morning.map_url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-cyan)" }}>
@@ -538,7 +534,7 @@ export default function ItineraryView({ plan }) {
                     </div>
                   )}
                   {day.morning?.how_to_reach && (
-                    <div style={{ fontSize: "0.75rem", color: "#38bdf8", marginTop: "auto", paddingTop: "0.3rem" }}>
+                    <div className="slot-transit-note" style={{ fontSize: "0.75rem", marginTop: "auto", paddingTop: "0.3rem" }}>
                       <strong>Transit:</strong> {day.morning.how_to_reach}
                     </div>
                   )}
@@ -548,7 +544,7 @@ export default function ItineraryView({ plan }) {
                 <div className="slot-box">
                   <div className="slot-title">
                     <span style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                      <CloudSun size={14} color="#06b6d4" /> Afternoon {day.afternoon?.time ? `(${day.afternoon.time})` : ""}
+                      <CloudSun size={14} color="var(--color-info)" /> Afternoon{day.afternoon?.time ? <> · <span className="slot-time-range">{formatSlotTime(day.afternoon.time)}</span></> : ""}
                     </span>
                     <span className={`tier-badge ${getTierClass(day.afternoon?.cost_tier)}`}>
                       {day.afternoon?.ticket_cost || "Free"}
@@ -579,7 +575,7 @@ export default function ItineraryView({ plan }) {
                     </div>
                   )}
 
-                  <div style={{ fontWeight: 700, color: "#fff", fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
+                  <div className="slot-place-title" style={{ fontWeight: 700, fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
                     <span>{day.afternoon?.place_to_visit || day.afternoon?.activity}</span>
                     {day.afternoon?.map_url && (
                       <a href={day.afternoon.map_url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-cyan)" }}>
@@ -593,7 +589,7 @@ export default function ItineraryView({ plan }) {
                     </div>
                   )}
                   {day.afternoon?.how_to_reach && (
-                    <div style={{ fontSize: "0.75rem", color: "#38bdf8", marginTop: "auto", paddingTop: "0.3rem" }}>
+                    <div className="slot-transit-note" style={{ fontSize: "0.75rem", marginTop: "auto", paddingTop: "0.3rem" }}>
                       <strong>Transit:</strong> {day.afternoon.how_to_reach}
                     </div>
                   )}
@@ -603,7 +599,7 @@ export default function ItineraryView({ plan }) {
                 <div className="slot-box">
                   <div className="slot-title">
                     <span style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                      <Moon size={14} color="#a855f7" /> Evening {day.evening?.time ? `(${day.evening.time})` : ""}
+                      <Moon size={14} color="var(--color-info)" /> Evening{day.evening?.time ? <> · <span className="slot-time-range">{formatSlotTime(day.evening.time)}</span></> : ""}
                     </span>
                     <span className={`tier-badge ${getTierClass(day.evening?.cost_tier)}`}>
                       {day.evening?.ticket_cost || "Free"}
@@ -634,7 +630,7 @@ export default function ItineraryView({ plan }) {
                     </div>
                   )}
 
-                  <div style={{ fontWeight: 700, color: "#fff", fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
+                  <div className="slot-place-title" style={{ fontWeight: 700, fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
                     <span>{day.evening?.place_to_visit || day.evening?.activity}</span>
                     {day.evening?.map_url && (
                       <a href={day.evening.map_url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent-cyan)" }}>
@@ -648,7 +644,7 @@ export default function ItineraryView({ plan }) {
                     </div>
                   )}
                   {day.evening?.how_to_reach && (
-                    <div style={{ fontSize: "0.75rem", color: "#38bdf8", marginTop: "auto", paddingTop: "0.3rem" }}>
+                    <div className="slot-transit-note" style={{ fontSize: "0.75rem", marginTop: "auto", paddingTop: "0.3rem" }}>
                       <strong>Transit:</strong> {day.evening.how_to_reach}
                     </div>
                   )}

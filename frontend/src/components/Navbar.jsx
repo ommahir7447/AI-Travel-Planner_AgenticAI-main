@@ -1,11 +1,11 @@
 import React from "react";
-import { Compass, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
+import { Compass, CircleHelp } from "lucide-react";
 
-export default function Navbar({ backendStatus, onOpenUniqueness }) {
+export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenUniqueness, onRefreshStatus, isScrolled }) {
   const isOnline = backendStatus?.status === "healthy";
 
   return (
-    <header className="navbar">
+    <header className={`navbar${isScrolled ? " is-scrolled" : ""}`}>
       <div className="navbar-container">
         <div className="brand-wrapper">
           <div className="brand-icon-box">
@@ -13,37 +13,35 @@ export default function Navbar({ backendStatus, onOpenUniqueness }) {
           </div>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <span className="brand-title">WanderAgent AI</span>
-              <span className="brand-badge">Agentic AI</span>
+              <span className="brand-title">WanderAgent</span>
             </div>
-            <p style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-              College Mini-Project • Intelligent Travel Planner
-            </p>
+            <p className="brand-caption">Travel, thoughtfully planned</p>
           </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
+          {currentPage !== "planner" && (
+            <button type="button" className="nav-plan-button" onClick={() => onNavigate("planner")}>
+              {currentPage === "results" ? "Plan another trip" : "Plan a trip"}
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenUniqueness}
-            className="pill-btn"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "0.4rem",
-              background: "linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(236, 72, 153, 0.2) 100%)",
-              borderColor: "rgba(99, 102, 241, 0.4)",
-              color: "#fff",
-              fontSize: "0.82rem",
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
+            className="nav-feature-button"
           >
-            <Sparkles size={14} color="#818cf8" />
-            <span>Uniqueness Inspector</span>
+            <CircleHelp size={15} />
+            <span>How it works</span>
           </button>
 
-          <div className="status-pill" id="backend-status-pill">
+          <button
+            type="button"
+            className="status-pill"
+            id="backend-status-pill"
+            onClick={onRefreshStatus}
+            aria-label={isOnline ? "Backend connected. Click to refresh status." : "Backend offline. Click to retry connection."}
+            title={isOnline ? "Backend is connected" : "Click to retry backend connection"}
+          >
             <span
               className="status-dot"
               style={{
@@ -57,10 +55,10 @@ export default function Navbar({ backendStatus, onOpenUniqueness }) {
               {isOnline
                 ? backendStatus.llm_key_configured
                   ? "Gemini API Active"
-                  : "Agentic Engine Active"
-                : "Backend Offline"}
+                  : "Planner ready"
+                : "Backend Offline (Click to Retry)"}
             </span>
-          </div>
+          </button>
         </div>
       </div>
     </header>
