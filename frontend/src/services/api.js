@@ -1,11 +1,10 @@
-let activeApiBase = "/api";
+const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
+let activeApiBase = configuredApiBase || "/api";
 
 export async function checkBackendHealth() {
-  const candidateHosts = [
-    "/api",
-    "http://127.0.0.1:5000/api",
-    "http://localhost:5000/api",
-  ];
+  const candidateHosts = configuredApiBase
+    ? [configuredApiBase]
+    : ["/api", "http://127.0.0.1:5000/api", "http://localhost:5000/api"];
 
   for (const host of candidateHosts) {
     try {
@@ -60,7 +59,10 @@ export async function getTransitOptions(origin, destination, travelers = 2) {
 
 function handleApiError(err, fallbackMessage) {
   if (err.name === "TypeError" || (err.message && err.message.includes("fetch"))) {
-    return new Error("Backend server is offline on port 5000. Please start the Flask backend using 'python backend/app.py' or 'start.bat'.");
+    const message = import.meta.env.DEV
+      ? "Backend server is offline on port 5000. Please start the Flask backend using 'python backend/app.py' or 'start.bat'."
+      : "The travel planning service is temporarily unavailable. Please try again shortly.";
+    return new Error(message);
   }
   return err instanceof Error ? err : new Error(fallbackMessage);
 }
