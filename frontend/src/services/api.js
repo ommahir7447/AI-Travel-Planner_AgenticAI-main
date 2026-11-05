@@ -74,3 +74,38 @@ export async function askAssistant(currentPlan, message) {
   }
   return data;
 }
+
+export async function solveRealtimeProblem(currentPlan, disruptionData) {
+  const res = await fetch(`${API_BASE}/solve-problem`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      current_plan: currentPlan,
+      ...disruptionData,
+    }),
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to resolve real-time disruption");
+  }
+  return data;
+}
+
+export async function getLiveWeather(destination) {
+  const res = await fetch(`${API_BASE}/live-weather?destination=${encodeURIComponent(destination)}`);
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to check live weather");
+  }
+  return data.weather;
+}
+
+export async function getUniquenessReport() {
+  const res = await fetch(`${API_BASE}/uniqueness-report`);
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.message || "Failed to fetch uniqueness report");
+  }
+  return data.report;
+}

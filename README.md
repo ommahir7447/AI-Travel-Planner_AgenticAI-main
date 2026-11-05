@@ -1,4 +1,4 @@
-# 🌍 WanderAgent AI — Autonomous Research-Based Travel Planner for India
+# WanderAgent AI — Autonomous Research-Based Travel Planner for India
 ### *An Agentic AI Mini-Project with Real Data Providers, ReAct Self-Correction & Multi-Tool Orchestration*
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg?logo=python)](https://python.org)
@@ -10,7 +10,7 @@
 
 ---
 
-## 📌 Project Overview
+## Project Overview
 
 **WanderAgent AI** is a full-stack, autonomous travel planning application designed to demonstrate core **Agentic AI** principles for engineering mini-projects. Unlike standard AI chatbots that generate hallucinated or generic itineraries (such as *"visit local attractions"* or *"eat at local eateries"*), WanderAgent AI grounds every decision in **real, destination-specific research data for India**:
 
@@ -23,7 +23,7 @@
 
 ---
 
-## 🧠 Agentic AI Architecture: ReAct Loop & Self-Correction
+## Agentic AI Architecture: ReAct Loop & Self-Correction
 
 The application implements a true **Reason + Act + Reflect (ReAct)** agentic loop:
 
@@ -51,7 +51,7 @@ flowchart TD
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 | Layer | Technology | Details |
 | :--- | :--- | :--- |
@@ -64,7 +64,7 @@ flowchart TD
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 AgenticAI mini-project/
@@ -117,7 +117,7 @@ AgenticAI mini-project/
 
 ---
 
-## 🚀 Quickstart Guide
+## Quickstart Guide
 
 ### Prerequisites
 - **Python 3.10+**
@@ -174,7 +174,7 @@ npm run dev
 
 ---
 
-## 📡 REST API Endpoints
+## REST API Endpoints
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
@@ -182,12 +182,41 @@ npm run dev
 | `GET` | `/api/destinations` | Popular Indian destination presets |
 | `GET` | `/api/destinations/search?q=...` | Live geocoding search for Indian cities |
 | `POST` | `/api/transit-options` | Intercity distance, train, flight, and bus estimates |
-| `POST` | `/api/plan-trip` | Executes the ReAct agent loop and returns the complete itinerary |
+| `POST` | `/api/plan-trip` | Executes the ReAct agent loop and returns the complete itinerary with safety, packing & eco data |
 | `POST` | `/api/chat-assistant` | Follow-up conversational adjustments (budget revision, style changes) |
+| `POST` | `/api/solve-problem` | **Autonomous Real-Time Disruption Solver**: Dynamically mutates active itinerary and executes contingency tools |
+| `GET` | `/api/uniqueness-report` | **Uniqueness & Viva Inspector**: Empirical comparison matrix of Agentic AI vs ChatGPT wrappers |
 
 ---
 
-## 🔒 Security Best Practices
+## Real-Time Problem Solving & On-Trip Contingency Engine
+
+Unlike traditional static chatbots that only output generic text advice (*"Check with the station master"* or *"Take an umbrella"*), WanderAgent features an **Autonomous Real-Time Disruption Engine**:
+
+1. **Perceive & Triage**: Detects disruption type (Monsoon Rain, Transit Delay, Attraction Closure, Budget Shock, Medical Emergency, Tourist Scam).
+2. **Deterministic Tool Execution**:
+   - **Indoor Heritage Matching**: Queries verified indoor cultural alternatives in the same geographic radius.
+   - **Indian Emergency Network**: Retrieves verified 24x7 multi-specialty hospitals, police outposts, and SOS helplines (108, 100, 1800-111-363).
+   - **Budget Re-balancing**: Re-calculates daily spend targets, downgrades meals to celebrated thali hubs, and swaps commercial tours with free scenic ghats/promenades.
+3. **Dynamic State Mutation (Itinerary Surgery)**: Patches the active itinerary object in real-time, tagging modified slots with `Real-Time Co-Pilot Revision` badges and before-and-after rationale.
+4. **Immediate Action Protocol**: Dispatches actionable next steps with 1-click calling links and budget impact summaries.
+
+---
+
+## Project Uniqueness: Agentic AI vs Standard LLMs (Viva Defense Matrix)
+
+| Dimension | Standard LLM / ChatGPT Wrapper | WanderAgent Agentic AI |
+| :--- | :--- | :--- |
+| **Financial Arithmetic** | Hallucinates costs, fails multi-category sums, splits person costs incorrectly. | 100% deterministic Python tools (`estimate_trip_expenses`) grounded in distance-based IRCTC rail fare structures. |
+| **Constraint Enforcement** | Blindly prints an expensive plan even when exceeding user budget. | **Autonomous ReAct Reflection Loop**: Detects budget violations and self-corrects tiers until mathematically valid. |
+| **Real-Time Contingencies** | Passive advice; trip plan remains broken. | **Dynamic State Mutation**: Rewrites and heals the active itinerary slots and rebalances finances live. |
+| **Data Grounding** | Vague phrases (*"visit local eateries"*). | Grounded in OpenStreetMap, OSRM routing, Open-Meteo climate alerts, and verified Indian monuments. |
+| **Emergency Net** | Generic disclaimer (*"consult a doctor"*). | Verified Indian hospital network (Govt + 24x7 Multi-Specialty), tourist police, and 1-click SOS dialers. |
+| **Sustainability** | None. | IPCC & ICAO-grounded carbon accounting (kg CO2), eco grades (A-E), and tree offset counters. |
+
+---
+
+## Security Best Practices
 
 - Sensitive API keys are stored in `backend/.env`, which is strictly ignored by `.gitignore`.
 - An environment template is provided at `backend/.env.example`.
@@ -195,5 +224,5 @@ npm run dev
 
 ---
 
-## 📄 License
+## License
 This project is open-source and available under the [MIT License](LICENSE).

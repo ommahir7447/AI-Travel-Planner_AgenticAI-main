@@ -5,14 +5,17 @@ import AgentTrace from "./components/AgentTrace";
 import ItineraryView from "./components/ItineraryView";
 import BudgetSummary from "./components/BudgetSummary";
 import ChatAssistant from "./components/ChatAssistant";
+import RealtimeProblemSolver from "./components/RealtimeProblemSolver";
+import UniquenessInspector from "./components/UniquenessInspector";
 import { checkBackendHealth, planTripWithAgent } from "./services/api";
-import { Sparkles, Bot, AlertCircle, RefreshCw } from "lucide-react";
+import { Sparkles, Bot, AlertCircle, RefreshCw, Zap } from "lucide-react";
 
 export default function App() {
   const [backendStatus, setBackendStatus] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [tripPlan, setTripPlan] = useState(null);
+  const [showUniquenessModal, setShowUniquenessModal] = useState(false);
 
   useEffect(() => {
     async function loadStatus() {
@@ -47,7 +50,10 @@ export default function App() {
 
   return (
     <div className="app-layout">
-      <Navbar backendStatus={backendStatus} />
+      <Navbar
+        backendStatus={backendStatus}
+        onOpenUniqueness={() => setShowUniquenessModal(true)}
+      />
 
       <main className="main-content">
         {/* Hero Section */}
@@ -65,6 +71,29 @@ export default function App() {
             travel & stay expenses with Python tools, validates budget constraints, and self-corrects
             when budgets are exceeded.
           </p>
+
+          <div style={{ marginTop: "1rem", display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => setShowUniquenessModal(true)}
+              className="pill-btn"
+              style={{
+                background: "linear-gradient(135deg, rgba(99, 102, 241, 0.25) 0%, rgba(236, 72, 153, 0.25) 100%)",
+                borderColor: "rgba(99, 102, 241, 0.4)",
+                color: "#fff",
+                display: "flex",
+                alignItems: "center",
+                gap: "0.4rem",
+                padding: "0.5rem 1.1rem",
+                fontSize: "0.85rem",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <Sparkles size={16} color="#818cf8" />
+              <span>Examine Project Uniqueness (Agentic AI vs ChatGPT)</span>
+            </button>
+          </div>
         </section>
 
         {/* Input Form */}
@@ -138,7 +167,13 @@ export default function App() {
               wasRevised={tripPlan.was_revised_by_agent}
             />
 
-            <div className="results-grid">
+            {/* Real-Time Problem Solving Engine */}
+            <RealtimeProblemSolver
+              currentPlan={tripPlan}
+              onPlanUpdate={handlePlanUpdate}
+            />
+
+            <div className="results-grid" style={{ marginTop: "2rem" }}>
               {/* Left Column: Itinerary Day-by-Day */}
               <div>
                 <ItineraryView plan={tripPlan} />
@@ -161,6 +196,12 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* Uniqueness & Viva Examiner Inspector Modal */}
+      <UniquenessInspector
+        isOpen={showUniquenessModal}
+        onClose={() => setShowUniquenessModal(false)}
+      />
 
       <footer className="footer">
         <p>

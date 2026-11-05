@@ -11,6 +11,10 @@ if backend_dir not in sys.path:
 from config import Config
 from tools.budget_tools import estimate_trip_expenses, validate_budget_constraint
 from tools.travel_tools import get_destination_insights
+from tools.safety_tools import get_safety_info
+from tools.packing_tools import generate_packing_list
+from tools.eco_tools import calculate_eco_score
+from tools.realtime_tools import solve_trip_disruption
 from providers.provider_manager import ProviderManager
 from agent.prompts import SYSTEM_AGENT_PROMPT
 
@@ -230,6 +234,47 @@ class TravelAgentOrchestrator:
                 expenses=expenses
             )
 
+        # ----------------------------------------------------
+        # Step 7: VALUE-ADD SENSING TOOLS (Safety, Packing, Eco)
+        # ----------------------------------------------------
+        safety_info = get_safety_info(
+            destination=dest_display,
+            travelers=travelers,
+            has_seniors=seniors > 0,
+            has_children=children > 0
+        )
+
+        weather_temp = weather_info.get("current_temperature_c", 26)
+        if weather_temp > 30:
+            weather_type = "hot_sunny"
+        elif weather_temp < 15:
+            weather_type = "cold_mountain"
+        elif "rain" in weather_info.get("condition", "").lower():
+            weather_type = "rainy_monsoon"
+        else:
+            weather_type = "mild_pleasant"
+
+        packing_list = generate_packing_list(
+            destination=dest_display,
+            duration_days=duration,
+            travel_style=current_style,
+            interests=interests,
+            weather_data=weather_info,
+            has_children=children > 0,
+            has_seniors=seniors > 0,
+            accessibility=accessibility
+        )
+
+        eco_info = calculate_eco_score(
+            destination=dest_display,
+            origin=origin_display,
+            distance_km=road_km,
+            transport_mode=current_mode,
+            travelers=travelers,
+            duration_days=duration,
+            travel_style=current_style
+        )
+
         return {
             "status": "success",
             "destination": dest_display,
@@ -266,7 +311,10 @@ class TravelAgentOrchestrator:
                 "per_person_cost": expenses.get("per_person_cost", round(total_estimated / travelers)),
                 "budget_status_message": val["message"]
             },
-            "agent_trace": trace
+            "agent_trace": trace,
+            "safety_info": safety_info,
+            "packing_list": packing_list,
+            "eco_info": eco_info
         }
 
     def _generate_with_gemini(
@@ -508,4 +556,73 @@ Ensure all {duration} days are completely populated in the itinerary array.
             "status": "success",
             "reply": f"I've analyzed your travel inquiry: '{user_message}'. For your {current_plan.get('destination')} trip, all transit distances, weather conditions, and verified attractions are actively factored in. How else can I assist with your itinerary?",
             "updated_plan": None
+        }
+
+    def solve_realtime_problem(self, current_plan: Dict[str, Any], disruption_input: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Autonomous On-Trip Live Co-Pilot & Problem Solving Engine.
+        Dynamically mutates the active itinerary and executes contingency tools.
+        """
+        return solve_trip_disruption(current_plan=current_plan, disruption_input=disruption_input)
+
+    def get_uniqueness_report(self) -> Dict[str, Any]:
+        """
+        Empirical comparison matrix demonstrating WanderAgent's Agentic AI uniqueness
+        over standard LLMs (ChatGPT / Claude / Gemini wrappers).
+        """
+        return {
+            "title": "Why WanderAgent AI is Fundamentally Unique",
+            "paradigm": "Autonomous Multi-Tool Agent vs Static Text LLM Chatbot",
+            "comparisons": [
+                {
+                    "dimension": "Financial Arithmetic & Budgeting",
+                    "standard_llm": "Hallucinates costs, fails multi-category sums, splits person costs incorrectly, and produces impossible budgets.",
+                    "wanderagent_agentic": "Delegates 100% of financial arithmetic to deterministic Python tools (distance-scaled rail fares, hotel benchmark multipliers, daily food split formulas).",
+                    "advantage": "Zero arithmetic hallucinations; mathematically guaranteed budgets."
+                },
+                {
+                    "dimension": "Budget Constraint Handling",
+                    "standard_llm": "Blindly prints an expensive plan even when it exceeds the user's budget ceiling.",
+                    "wanderagent_agentic": "Autonomous ReAct Reflection Loop: Validates total against budget, detects violations, and autonomously self-corrects (downgrades tiers, swaps expensive sights for free landmarks) before returning.",
+                    "advantage": "Active constraint enforcement with visible self-correction audit trace."
+                },
+                {
+                    "dimension": "Real-Time Problem Solving",
+                    "standard_llm": "Passive conversational responses ('I am sorry your train is delayed, consider calling the station'). Itinerary remains broken.",
+                    "wanderagent_agentic": "Dynamic State Mutation (Itinerary Surgery): Senses disruption, queries indoor/emergency backup tools, mutates the active schedule in-place, and updates budget balance live.",
+                    "advantage": "Live co-pilot that repairs and rewrites the trip state dynamically on-the-go."
+                },
+                {
+                    "dimension": "Research Grounding & Real Data",
+                    "standard_llm": "Generates generic advice ('visit local eateries', 'explore nearby sights') based on stale weights.",
+                    "wanderagent_agentic": "Multi-source perception: Live OpenStreetMap geocoding, OSRM driving distance & road hours, Open-Meteo weather, and verified Indian monuments with actual ticket fees.",
+                    "advantage": "Actionable, destination-grounded itinerary with real Google Maps and booking links."
+                },
+                {
+                    "dimension": "Emergency & Traveler Safety",
+                    "standard_llm": "Generic text disclaimer ('Please consult a physician').",
+                    "wanderagent_agentic": "City-specific emergency hospital directory (Govt & 24x7 Multi-Specialty), Tourist Police helplines (1800-111-363), and 1-click SOS dialer.",
+                    "advantage": "Real-world safety net designed for ground travel in India."
+                },
+                {
+                    "dimension": "Environmental Intelligence",
+                    "standard_llm": "None.",
+                    "wanderagent_agentic": "Calculates trip carbon footprint (kg CO2) using IPCC & ICAO emission factors, assigns sustainability grades (A-E), and calculates tree offsets.",
+                    "advantage": "First student-built Indian travel agent with carbon accounting."
+                }
+            ],
+            "viva_guide": [
+                {
+                    "question": "What makes this an 'Agentic AI' project rather than just a ChatGPT wrapper?",
+                    "answer": "A wrapper merely sends a prompt to an LLM and displays text. WanderAgent implements a true Reason + Act + Reflect (ReAct) autonomous loop: it orchestrates external tools (geocoding, transit fare calculator, weather, budget validator), reflects upon constraint violations, dynamically modifies trip state in real-time, and guarantees deterministic accuracy."
+                },
+                {
+                    "question": "How does WanderAgent handle real-time disruptions on the go?",
+                    "answer": "Through its Real-Time Problem Solving Engine. When a traveler reports an on-trip issue (e.g. rain, train delay, budget shock, illness), the agent executes triage tools, queries indoor or medical alternatives, and directly mutates the active itinerary object with replacement badges, updated timings, and rebalanced expenses."
+                },
+                {
+                    "question": "Why use Python tools for calculations instead of the LLM?",
+                    "answer": "LLMs are probabilistic token predictors, not calculators. Delegating arithmetic to deterministic Python functions eliminates financial hallucinations and ensures reliable budget splits and distance-based fare estimations."
+                }
+            ]
         }

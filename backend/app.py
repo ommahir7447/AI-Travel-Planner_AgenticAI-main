@@ -92,6 +92,27 @@ def get_transit_options():
         traceback.print_exc()
         return jsonify({"status": "error", "message": str(e)}), 500
 
+@app.route("/api/live-weather", methods=["GET"])
+def get_live_weather():
+    """Fetches a fresh current-conditions and near-term rain snapshot for a trip destination."""
+    destination = request.args.get("destination", "").strip()
+    if not destination:
+        return jsonify({"status": "error", "message": "Destination is required."}), 400
+    try:
+        geo = orchestrator.pm.geocoding.geocode(destination)
+        if not geo:
+            return jsonify({"status": "error", "message": "Unable to locate the trip destination."}), 404
+        weather = orchestrator.pm.weather.get_weather(
+            lat=geo["lat"],
+            lon=geo["lon"],
+            destination_name=destination,
+            force_refresh=True,
+        )
+        return jsonify({"status": "success", "weather": weather}), 200
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"status": "error", "message": f"Live weather lookup failed: {str(e)}"}), 502
+
 @app.route("/api/plan-trip", methods=["POST"])
 def plan_trip():
     """
@@ -152,6 +173,45 @@ def chat_assistant():
             "status": "error",
             "message": f"Assistant error: {str(e)}"
         }), 500
+
+@app.route("/api/solve-problem", methods=["POST"])
+def solve_problem():
+    """
+    Autonomous Real-Time On-Trip Problem Solving & Contingency Engine.
+    Takes the active itinerary, senses disruptions, executes safety/indoor/budget tools,
+    and dynamically mutates the itinerary state in-place.
+    """
+    try:
+        data = request.get_json() or {}
+        current_plan = data.get("current_plan")
+        if not current_plan:
+            return jsonify({"status": "error", "message": "Missing 'current_plan' object."}), 400
+
+        result = orchestrator.solve_realtime_problem(
+            current_plan=current_plan,
+            disruption_input=data
+        )
+        return jsonify(result), 200
+
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({
+            "status": "error",
+            "message": f"Real-Time Problem Solver error: {str(e)}"
+        }), 500
+
+@app.route("/api/uniqueness-report", methods=["GET"])
+def get_uniqueness_report():
+    """
+    Returns empirical comparison matrix demonstrating WanderAgent's Agentic AI uniqueness
+    over standard LLM chatbots (for evaluators, vivas, and architecture inspection).
+    """
+    try:
+        report = orchestrator.get_uniqueness_report()
+        return jsonify({"status": "success", "report": report}), 200
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 if __name__ == "__main__":
     print(f"[*] Starting Research-Based AI Travel Agent Backend on port {Config.PORT}...")

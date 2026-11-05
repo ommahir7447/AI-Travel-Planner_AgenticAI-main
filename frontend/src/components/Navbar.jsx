@@ -1,7 +1,7 @@
 import React from "react";
 import { Compass, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
 
-export default function Navbar({ backendStatus }) {
+export default function Navbar({ backendStatus, onOpenUniqueness }) {
   const isOnline = backendStatus?.status === "healthy";
 
   return (
@@ -23,6 +23,26 @@ export default function Navbar({ backendStatus }) {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.85rem" }}>
+          <button
+            type="button"
+            onClick={onOpenUniqueness}
+            className="pill-btn"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "0.4rem",
+              background: "linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(236, 72, 153, 0.2) 100%)",
+              borderColor: "rgba(99, 102, 241, 0.4)",
+              color: "#fff",
+              fontSize: "0.82rem",
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            <Sparkles size={14} color="#818cf8" />
+            <span>Uniqueness Inspector</span>
+          </button>
+
           <div className="status-pill" id="backend-status-pill">
             <span
               className="status-dot"

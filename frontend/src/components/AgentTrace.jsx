@@ -106,7 +106,7 @@ export default function AgentTrace({ trace, wasRevised }) {
                       marginBottom: "0.35rem",
                     }}
                   >
-                    💭 Agent Thought: "{item.thought}"
+                    Agent Thought: "{item.thought}"
                   </div>
                 )}
                 {item.result && (

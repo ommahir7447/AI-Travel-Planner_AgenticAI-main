@@ -19,18 +19,19 @@ class WeatherProvider(BaseTravelProvider):
         except Exception:
             return False
 
-    def get_weather(self, lat: float, lon: float, destination_name: str) -> Dict[str, Any]:
+    def get_weather(self, lat: float, lon: float, destination_name: str, force_refresh: bool = False) -> Dict[str, Any]:
         """
         Fetches current weather and climate conditions.
         """
         cache_key = f"{round(lat,2)}_{round(lon,2)}"
-        if cache_key in self._cache:
+        if cache_key in self._cache and not force_refresh:
             return self._cache[cache_key]
 
         params = {
             "latitude": round(lat, 4),
             "longitude": round(lon, 4),
             "current_weather": True,
+            "hourly": ["precipitation_probability", "precipitation", "weather_code"],
             "daily": ["temperature_2m_max", "temperature_2m_min", "precipitation_probability_max"],
             "timezone": "Asia/Kolkata"
         }
@@ -45,6 +46,21 @@ class WeatherProvider(BaseTravelProvider):
                 
                 condition = self._interpret_weather_code(code)
                 advisory = self._generate_advisory(temp, condition, destination_name)
+                hourly = data.get("hourly", {})
+                hourly_times = hourly.get("time", [])
+                current_time = current.get("time")
+                current_hour = next(
+                    (index for index, value in enumerate(hourly_times)
+                     if current_time and value[:13] == current_time[:13]),
+                    next((index for index, value in enumerate(hourly_times)
+                          if current_time and value >= current_time), 0),
+                )
+                probabilities = hourly.get("precipitation_probability") or []
+                precipitation = hourly.get("precipitation") or []
+                precipitation_probability = probabilities[current_hour] if current_hour < len(probabilities) else None
+                precipitation_mm = precipitation[current_hour] if current_hour < len(precipitation) else None
+                rain_risk = (precipitation_probability or 0) >= 50 or "Rain" in condition or "Thunderstorm" in condition
+                checked_at = current_time or data.get("current_weather", {}).get("time")
 
                 result = {
                     "status": "success",
@@ -53,7 +69,11 @@ class WeatherProvider(BaseTravelProvider):
                     "condition": condition,
                     "wind_speed_kmh": current.get("windspeed", 10),
                     "advisory": advisory,
-                    "provider": "Open-Meteo Live Forecast"
+                    "provider": "Open-Meteo Live Forecast",
+                    "checked_at": checked_at,
+                    "precipitation_probability": precipitation_probability,
+                    "precipitation_mm": precipitation_mm,
+                    "rain_risk": rain_risk,
                 }
                 self._cache[cache_key] = result
                 return result
@@ -67,7 +87,11 @@ class WeatherProvider(BaseTravelProvider):
             "current_temperature_c": 28.0,
             "condition": "Pleasant / Clear",
             "advisory": f"Comfortable travel climate expected in {destination_name}. Light cotton wear recommended during day and mild jacket in late evenings.",
-            "provider": "Seasonal Climatology Benchmark"
+            "provider": "Seasonal Climatology Benchmark",
+            "checked_at": None,
+            "precipitation_probability": None,
+            "precipitation_mm": None,
+            "rain_risk": False,
         }
         self._cache[cache_key] = result
         return result

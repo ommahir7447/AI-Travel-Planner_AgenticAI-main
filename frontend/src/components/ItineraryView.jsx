@@ -20,11 +20,18 @@ import {
   Star,
   Info,
   ShieldCheck,
-  Clock
+  Clock,
+  Luggage,
+  Leaf,
+  Zap,
 } from "lucide-react";
+import SafetyHub from "./SafetyHub";
+import PackingChecklist from "./PackingChecklist";
+import EcoFootprintCard from "./EcoFootprintCard";
 
 export default function ItineraryView({ plan }) {
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState("itinerary"); // "itinerary" | "safety" | "packing" | "eco"
 
   if (!plan || !plan.itinerary) return null;
 
@@ -83,7 +90,7 @@ export default function ItineraryView({ plan }) {
               <span className="brand-badge">{travel_style} Tier</span>
               {departure_date && return_date && (
                 <span className="brand-badge" style={{ background: "rgba(245, 158, 11, 0.15)", borderColor: "rgba(245, 158, 11, 0.3)", color: "#f59e0b" }}>
-                  📅 {departure_date} to {return_date}
+                  Dates: {departure_date} to {return_date}
                 </span>
               )}
               <span className="brand-badge" style={{ background: "rgba(6, 182, 212, 0.15)", borderColor: "rgba(6, 182, 212, 0.3)", color: "#38bdf8" }}>
@@ -161,6 +168,98 @@ export default function ItineraryView({ plan }) {
         </div>
       </div>
 
+      {/* Module Navigation Tabs */}
+      <div
+        style={{
+          display: "flex",
+          gap: "0.5rem",
+          marginBottom: "1.5rem",
+          overflowX: "auto",
+          paddingBottom: "0.3rem",
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setActiveTab("itinerary")}
+          className="pill-btn"
+          style={{
+            background: activeTab === "itinerary" ? "var(--primary-gradient)" : "rgba(15, 23, 42, 0.6)",
+            color: "#fff",
+            borderColor: activeTab === "itinerary" ? "transparent" : "var(--border-subtle)",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.4rem",
+            padding: "0.5rem 1rem",
+            fontWeight: 700,
+          }}
+        >
+          <Calendar size={16} /> Day-by-Day Itinerary ({duration_days} Days)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("safety")}
+          className="pill-btn"
+          style={{
+            background: activeTab === "safety" ? "var(--primary-gradient)" : "rgba(15, 23, 42, 0.6)",
+            color: "#fff",
+            borderColor: activeTab === "safety" ? "transparent" : "var(--border-subtle)",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.4rem",
+            padding: "0.5rem 1rem",
+            fontWeight: 700,
+          }}
+        >
+          <ShieldCheck size={16} color="var(--accent-emerald)" /> Emergency & Safety Net
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("packing")}
+          className="pill-btn"
+          style={{
+            background: activeTab === "packing" ? "var(--primary-gradient)" : "rgba(15, 23, 42, 0.6)",
+            color: "#fff",
+            borderColor: activeTab === "packing" ? "transparent" : "var(--border-subtle)",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.4rem",
+            padding: "0.5rem 1rem",
+            fontWeight: 700,
+          }}
+        >
+          <Luggage size={16} color="var(--accent-cyan)" /> Packing Checklist ({plan.packing_list?.total_items || 0})
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("eco")}
+          className="pill-btn"
+          style={{
+            background: activeTab === "eco" ? "var(--primary-gradient)" : "rgba(15, 23, 42, 0.6)",
+            color: "#fff",
+            borderColor: activeTab === "eco" ? "transparent" : "var(--border-subtle)",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.4rem",
+            padding: "0.5rem 1rem",
+            fontWeight: 700,
+          }}
+        >
+          <Leaf size={16} color="#34d399" /> Eco Score ({plan.eco_info?.eco_score?.grade || "B"})
+        </button>
+      </div>
+
+      {/* Conditional Sub-Views */}
+      {activeTab === "safety" && <SafetyHub safetyInfo={plan.safety_info} />}
+      {activeTab === "packing" && <PackingChecklist packingList={plan.packing_list} />}
+      {activeTab === "eco" && <EcoFootprintCard ecoInfo={plan.eco_info} />}
+
+      {/* Main Itinerary View */}
+      {activeTab === "itinerary" && (
+        <>
+
       {/* Intercity Transportation & Booking Options Card */}
       {transit_options && transit_options.options && transit_options.options.length > 0 && (
         <div className="glass-card" style={{ marginBottom: "1.75rem" }} id="intercity-transit-card">
@@ -168,7 +267,7 @@ export default function ItineraryView({ plan }) {
             <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
               <Train size={20} color="var(--accent-cyan)" />
               <h3 style={{ fontSize: "1.25rem", fontWeight: 700 }}>
-                Intercity Travel Options ({starting_location} ➔ {destination})
+                Intercity Travel Options ({starting_location} to {destination})
               </h3>
             </div>
             {transit_options.road_distance_km > 0 && (
@@ -201,7 +300,7 @@ export default function ItineraryView({ plan }) {
                     <span className="tier-badge tier-budget">{opt.tier}</span>
                   </div>
                   <div style={{ fontSize: "0.82rem", color: "var(--accent-cyan)", marginBottom: "0.4rem" }}>
-                    ⏱️ {opt.duration_formatted}
+                    Duration: {opt.duration_formatted}
                   </div>
                   <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginBottom: "0.6rem" }}>
                     {opt.advisory}
@@ -276,7 +375,7 @@ export default function ItineraryView({ plan }) {
 
                   {hotel.distance_to_center && (
                     <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: "0.4rem" }}>
-                      📍 {hotel.distance_to_center}
+                      Distance: {hotel.distance_to_center}
                     </div>
                   )}
 
@@ -303,7 +402,7 @@ export default function ItineraryView({ plan }) {
 
                   {hotel.why_recommended && (
                     <div className="hotel-reason" style={{ marginBottom: "0.75rem" }}>
-                      <strong>💡 Why this stay:</strong> {hotel.why_recommended}
+                      <strong>Why this stay:</strong> {hotel.why_recommended}
                     </div>
                   )}
                 </div>
@@ -356,7 +455,7 @@ export default function ItineraryView({ plan }) {
           <div className="must-try-grid">
             {must_try_foods.map((food, fIdx) => (
               <div key={fIdx} className="food-item-card">
-                <div className="food-name">🍴 {food.dish}</div>
+                <div className="food-name">{food.dish}</div>
                 <div className="food-desc">{food.description}</div>
                 {food.recommended_spot && (
                   <div className="food-spot">
@@ -387,7 +486,7 @@ export default function ItineraryView({ plan }) {
             {/* Where to Go (Morning, Afternoon, Evening) */}
             <div style={{ marginBottom: "1rem" }}>
               <div style={{ fontSize: "0.78rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "0.6rem" }}>
-                📍 Where to Go & Sightseeing Schedule
+                Where to Go & Sightseeing Schedule
               </div>
               <div className="time-slots">
                 {/* Morning */}
@@ -400,6 +499,31 @@ export default function ItineraryView({ plan }) {
                       {day.morning?.ticket_cost || "Free"}
                     </span>
                   </div>
+
+                  {day.morning?.is_realtime_revised && (
+                    <div
+                      style={{
+                        background: "rgba(239, 68, 68, 0.15)",
+                        border: "1px solid rgba(239, 68, 68, 0.4)",
+                        borderRadius: "var(--radius-sm)",
+                        padding: "0.3rem 0.5rem",
+                        marginBottom: "0.5rem",
+                        fontSize: "0.75rem",
+                        color: "#fca5a5",
+                      }}
+                    >
+                      <span style={{ fontWeight: 800, color: "#f87171" }}>
+                        {day.morning.revision_badge || "Real-Time Co-Pilot Revision"}:
+                      </span>{" "}
+                      {day.morning.replacement_reason}
+                      {day.morning.original_place && (
+                        <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "2px" }}>
+                          Replaced: <del>{day.morning.original_place}</del>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div style={{ fontWeight: 700, color: "#fff", fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
                     <span>{day.morning?.place_to_visit || day.morning?.activity}</span>
                     {day.morning?.map_url && (
@@ -415,7 +539,7 @@ export default function ItineraryView({ plan }) {
                   )}
                   {day.morning?.how_to_reach && (
                     <div style={{ fontSize: "0.75rem", color: "#38bdf8", marginTop: "auto", paddingTop: "0.3rem" }}>
-                      🚗 <strong>Transit:</strong> {day.morning.how_to_reach}
+                      <strong>Transit:</strong> {day.morning.how_to_reach}
                     </div>
                   )}
                 </div>
@@ -430,6 +554,31 @@ export default function ItineraryView({ plan }) {
                       {day.afternoon?.ticket_cost || "Free"}
                     </span>
                   </div>
+
+                  {day.afternoon?.is_realtime_revised && (
+                    <div
+                      style={{
+                        background: "rgba(239, 68, 68, 0.15)",
+                        border: "1px solid rgba(239, 68, 68, 0.4)",
+                        borderRadius: "var(--radius-sm)",
+                        padding: "0.3rem 0.5rem",
+                        marginBottom: "0.5rem",
+                        fontSize: "0.75rem",
+                        color: "#fca5a5",
+                      }}
+                    >
+                      <span style={{ fontWeight: 800, color: "#f87171" }}>
+                        {day.afternoon.revision_badge || "Real-Time Co-Pilot Revision"}:
+                      </span>{" "}
+                      {day.afternoon.replacement_reason}
+                      {day.afternoon.original_place && (
+                        <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "2px" }}>
+                          Replaced: <del>{day.afternoon.original_place}</del>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div style={{ fontWeight: 700, color: "#fff", fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
                     <span>{day.afternoon?.place_to_visit || day.afternoon?.activity}</span>
                     {day.afternoon?.map_url && (
@@ -445,7 +594,7 @@ export default function ItineraryView({ plan }) {
                   )}
                   {day.afternoon?.how_to_reach && (
                     <div style={{ fontSize: "0.75rem", color: "#38bdf8", marginTop: "auto", paddingTop: "0.3rem" }}>
-                      🚗 <strong>Transit:</strong> {day.afternoon.how_to_reach}
+                      <strong>Transit:</strong> {day.afternoon.how_to_reach}
                     </div>
                   )}
                 </div>
@@ -460,6 +609,31 @@ export default function ItineraryView({ plan }) {
                       {day.evening?.ticket_cost || "Free"}
                     </span>
                   </div>
+
+                  {day.evening?.is_realtime_revised && (
+                    <div
+                      style={{
+                        background: "rgba(239, 68, 68, 0.15)",
+                        border: "1px solid rgba(239, 68, 68, 0.4)",
+                        borderRadius: "var(--radius-sm)",
+                        padding: "0.3rem 0.5rem",
+                        marginBottom: "0.5rem",
+                        fontSize: "0.75rem",
+                        color: "#fca5a5",
+                      }}
+                    >
+                      <span style={{ fontWeight: 800, color: "#f87171" }}>
+                        {day.evening.revision_badge || "Real-Time Co-Pilot Revision"}:
+                      </span>{" "}
+                      {day.evening.replacement_reason}
+                      {day.evening.original_place && (
+                        <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginTop: "2px" }}>
+                          Replaced: <del>{day.evening.original_place}</del>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div style={{ fontWeight: 700, color: "#fff", fontSize: "0.95rem", display: "flex", justifyContent: "space-between" }}>
                     <span>{day.evening?.place_to_visit || day.evening?.activity}</span>
                     {day.evening?.map_url && (
@@ -475,7 +649,7 @@ export default function ItineraryView({ plan }) {
                   )}
                   {day.evening?.how_to_reach && (
                     <div style={{ fontSize: "0.75rem", color: "#38bdf8", marginTop: "auto", paddingTop: "0.3rem" }}>
-                      🚗 <strong>Transit:</strong> {day.evening.how_to_reach}
+                      <strong>Transit:</strong> {day.evening.how_to_reach}
                     </div>
                   )}
                 </div>
@@ -491,28 +665,28 @@ export default function ItineraryView({ plan }) {
                 <div className="meals-grid">
                   {day.meals.breakfast && (
                     <div className="meal-box">
-                      <div className="meal-type">☕ Breakfast Spot</div>
+                      <div className="meal-type">Breakfast Spot</div>
                       <div className="meal-restaurant">{day.meals.breakfast.restaurant}</div>
                       <div className="meal-dish"><strong>Must-Try:</strong> {day.meals.breakfast.must_try}</div>
-                      <div className="meal-cost">💵 Est. Cost: {day.meals.breakfast.approx_cost}</div>
+                      <div className="meal-cost">Est. Cost: {day.meals.breakfast.approx_cost}</div>
                     </div>
                   )}
 
                   {day.meals.lunch && (
                     <div className="meal-box">
-                      <div className="meal-type">🍲 Lunch Spot</div>
+                      <div className="meal-type">Lunch Spot</div>
                       <div className="meal-restaurant">{day.meals.lunch.restaurant}</div>
                       <div className="meal-dish"><strong>Must-Try:</strong> {day.meals.lunch.must_try}</div>
-                      <div className="meal-cost">💵 Est. Cost: {day.meals.lunch.approx_cost}</div>
+                      <div className="meal-cost">Est. Cost: {day.meals.lunch.approx_cost}</div>
                     </div>
                   )}
 
                   {day.meals.dinner && (
                     <div className="meal-box">
-                      <div className="meal-type">🍽️ Dinner Spot</div>
+                      <div className="meal-type">Dinner Spot</div>
                       <div className="meal-restaurant">{day.meals.dinner.restaurant}</div>
                       <div className="meal-dish"><strong>Must-Try:</strong> {day.meals.dinner.must_try}</div>
-                      <div className="meal-cost">💵 Est. Cost: {day.meals.dinner.approx_cost}</div>
+                      <div className="meal-cost">Est. Cost: {day.meals.dinner.approx_cost}</div>
                     </div>
                   )}
                 </div>
@@ -531,6 +705,8 @@ export default function ItineraryView({ plan }) {
           </div>
         ))}
       </div>
+      </>
+      )}
     </div>
   );
 }
