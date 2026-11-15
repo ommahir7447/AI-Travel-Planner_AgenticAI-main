@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   MapPin,
   Calendar,
@@ -44,9 +44,15 @@ const AVAILABLE_INTERESTS = [
   "Adventure & Treks"
 ];
 
-export default function TripForm({ onSubmit, isLoading }) {
-  const [destination, setDestination] = useState("Udaipur, Rajasthan");
-  const [startingLocation, setStartingLocation] = useState("Mumbai");
+export default function TripForm({ onSubmit, isLoading, initialDestination }) {
+  // A destination picked on the landing page pre-fills the form; the user then only adds where they start from.
+  const pickedDestination = POPULAR_DESTINATIONS.find((d) => d.name === initialDestination);
+  const [destination, setDestination] = useState(initialDestination || "Udaipur, Rajasthan");
+  const [startingLocation, setStartingLocation] = useState(initialDestination ? "" : "Mumbai");
+  const originInputRef = useRef(null);
+  useEffect(() => {
+    if (initialDestination) originInputRef.current?.focus({ preventScroll: true });
+  }, [initialDestination]);
   
   // Date handling
   const today = new Date().toISOString().split("T")[0];
@@ -61,7 +67,7 @@ export default function TripForm({ onSubmit, isLoading }) {
   const [seniors, setSeniors] = useState(0);
 
   // Financials & Style
-  const [budget, setBudget] = useState(16000);
+  const [budget, setBudget] = useState(pickedDestination?.defaultBudget ?? 16000);
   const [currency, setCurrency] = useState("INR");
   const [travelStyle, setTravelStyle] = useState("Moderate");
   const [transportMode, setTransportMode] = useState("Train");
@@ -153,6 +159,7 @@ export default function TripForm({ onSubmit, isLoading }) {
             </label>
             <input
               id="origin-input"
+              ref={originInputRef}
               className="input-box"
               type="text"
               value={startingLocation}
