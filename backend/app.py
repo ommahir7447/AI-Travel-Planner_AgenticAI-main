@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from config import Config
-from agent.orchestrator import TravelAgentOrchestrator
+from agent.orchestrator import TravelAgentOrchestrator, LocationNotFoundError
 import traceback
 
 app = Flask(__name__)
@@ -144,6 +144,8 @@ def plan_trip():
         result = orchestrator.plan_trip(data)
         return jsonify(result), 200
 
+    except LocationNotFoundError as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
     except Exception as e:
         traceback.print_exc()
         return jsonify({

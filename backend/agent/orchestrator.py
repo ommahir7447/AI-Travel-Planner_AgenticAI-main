@@ -18,6 +18,10 @@ from tools.realtime_tools import solve_trip_disruption
 from providers.provider_manager import ProviderManager
 from agent.prompts import SYSTEM_AGENT_PROMPT
 
+class LocationNotFoundError(ValueError):
+    """Raised when geocoding cannot resolve a city the user typed."""
+
+
 class TravelAgentOrchestrator:
     """
     Research-Based AI Travel Agent Orchestrator.
@@ -85,6 +89,17 @@ class TravelAgentOrchestrator:
         })
         dest_geo = self.pm.geocoding.geocode(destination)
         origin_geo = self.pm.geocoding.geocode(starting_location)
+        # Perception failed: stop early with a clear message instead of planning for a place that doesn't exist.
+        unresolved = []
+        if not dest_geo:
+            unresolved.append(f"destination '{destination}'")
+        if not origin_geo:
+            unresolved.append(f"starting location '{starting_location}'")
+        if unresolved:
+            raise LocationNotFoundError(
+                f"Could not find the {' and '.join(unresolved)} in India. "
+                "Please check the spelling or try a nearby major city."
+            )
         dest_display = dest_geo["city"] if dest_geo else destination
         origin_display = origin_geo["city"] if origin_geo else starting_location
         trace[-1]["result"] = f"Resolved route: {origin_display} ({origin_geo.get('state', '')}) to {dest_display} ({dest_geo.get('state', '')})."
@@ -157,21 +172,42 @@ class TravelAgentOrchestrator:
         # ----------------------------------------------------
         # Step 5: AUTONOMOUS REVISION LOOP (SELF-CORRECTION)
         # ----------------------------------------------------
+        # Reflect -> pick the next cheapest lever -> re-act -> re-validate.
+        # Repeats until the plan fits the budget or no cost lever remains,
+        # so the agent downgrades only as far as it actually needs to.
         was_revised = False
-        if not val["is_valid"]:
+        MAX_REVISIONS = 5
+        revision_round = 0
+        while not val["is_valid"] and revision_round < MAX_REVISIONS:
+            style_now = current_style.title()
+            if style_now == "Luxury":
+                current_style = "Moderate"
+                adjustment = "downgrading travel style Luxury -> Moderate"
+            elif "flight" in current_mode.lower():
+                current_mode = "Train"
+                adjustment = "switching intercity transport Flight -> Train (3AC)"
+            elif style_now != "Budget":
+                current_style = "Budget"
+                adjustment = f"downgrading travel style {style_now} -> Budget"
+            else:
+                # Already at the cheapest configuration: stop and report honestly.
+                trace.append({
+                    "step": len(trace) + 1,
+                    "phase": "AUTONOMOUS REVISION LOOP",
+                    "action": "No further cost levers available (Budget tier + Train already applied)",
+                    "thought": f"Still {currency} {val.get('excess_amount'):,} over budget at the cheapest configuration. Terminating the loop instead of returning an infeasible plan as valid.",
+                    "result": "Budget is infeasible for this trip. Returning the cheapest plan flagged as over budget with recommendations (shorten trip or raise budget)."
+                })
+                break
+
+            revision_round += 1
             was_revised = True
             trace.append({
-                "step": 5,
+                "step": len(trace) + 1,
                 "phase": "AUTONOMOUS REVISION LOOP",
-                "action": "Triggering cost reduction adjustments based on budget violation diagnostics",
-                "thought": f"Budget deficit is {currency} {val.get('excess_amount'):,}. Applying adjustments: switching accommodation to Budget tier and choosing train 3AC/Sleeper."
+                "action": f"Revision {revision_round}: {adjustment}, then re-invoking 'estimate_trip_expenses' and 'validate_budget_constraint'",
+                "thought": f"Budget deficit is {currency} {val.get('excess_amount'):,}. Applying the next least-disruptive cost lever: {adjustment}."
             })
-            
-            # Revision Strategy
-            if current_style != "Budget":
-                current_style = "Budget"
-            if current_mode.lower() == "flight":
-                current_mode = "Train"
 
             expenses = estimate_trip_expenses(
                 destination=dest_display,
@@ -194,7 +230,7 @@ class TravelAgentOrchestrator:
                 user_budget=budget,
                 currency=currency
             )
-            trace[-1]["result"] = f"Revised with Budget tier: New total is {currency} {total_estimated:,}. Validation: {val['status']} - {val['message']}"
+            trace[-1]["result"] = f"New total is {currency} {total_estimated:,} ({current_style} style, {current_mode}). Validation: {val['status']} - {val['message']}"
 
         # ----------------------------------------------------
         # Step 6: SYNTHESIS & ITINERARY GENERATION
@@ -204,7 +240,7 @@ class TravelAgentOrchestrator:
             "step": step_num,
             "phase": "SYNTHESIS & REPORTING",
             "action": "Assembling verified attractions, hotels, dining spots, and travel timeline",
-            "thought": "All constraints verified. Generating practical day-by-day itinerary using real research data.",
+            "thought": ("All constraints verified. " if val["is_valid"] else "Budget could not be met; proceeding with the cheapest plan flagged as over budget. ") + "Generating practical day-by-day itinerary using real research data.",
             "result": "Complete structured travel plan generated with genuine named places, verified links, and cost grounding."
         })
 
