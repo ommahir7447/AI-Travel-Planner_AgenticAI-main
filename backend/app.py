@@ -21,7 +21,8 @@ def health_check():
         "status": "healthy",
         "service": "Research-Based AI Travel Agent for India",
         "llm_key_configured": orchestrator.has_api_key,
-        "mode": "Live Gemini 3.8 Flash + Live Research Data Providers" if orchestrator.has_api_key else "Resilient Agentic Engine (No API key needed)"
+        "llm_model": Config.DEFAULT_MODEL if orchestrator.has_api_key else None,
+        "mode": f"Live Gemini ({Config.DEFAULT_MODEL}) + Live Research Data Providers" if orchestrator.has_api_key else "Resilient Agentic Engine (No API key needed)"
     }), 200
 
 @app.route("/api/destinations", methods=["GET"])
@@ -193,7 +194,7 @@ def solve_problem():
             current_plan=current_plan,
             disruption_input=data
         )
-        return jsonify(result), 200
+        return jsonify(result), (400 if result.get("status") == "error" else 200)
 
     except Exception as e:
         traceback.print_exc()

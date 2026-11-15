@@ -55,3 +55,6 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Local Gemini itinerary cache (generated at runtime)
+backend/data/gemini_cache.json

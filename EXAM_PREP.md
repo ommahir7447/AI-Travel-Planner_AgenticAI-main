@@ -98,7 +98,10 @@ Every external call has a timeout, an in-memory cache and a fallback:
 - OSRM down → Haversine great-circle distance × 1.28 road factor, speed 62 km/h.
 - Nominatim down → hard-coded coordinates for 10 major cities.
 - Open-Meteo down → default 28 °C "Pleasant".
-- Gemini missing/failing → tries 3 model names, then deterministic itinerary builder.
+- Gemini missing/failing → tries 3 models (45 s timeout each), then deterministic itinerary builder.
+- Gemini answers are cached per exact trip (saved in `backend/data/gemini_cache.json`), so repeating a trip is instant and uses no quota.
+- Same origin and destination (under 25 km apart) → intercity transport is left out of the budget.
+- USD budgets → converted to INR at a fixed approximate rate (1 USD = ₹85, `USD_TO_INR` in `config.py`), the agent calculates in INR, and the results are converted back to USD.
 
 ### REST API
 
@@ -148,7 +151,7 @@ Every external call has a timeout, an in-memory cache and a fallback:
 
 **Demo rules**
 - Use **Udaipur, Jaipur or Goa** as destination — these have the rich curated data. Other cities work but give thin results (Mysore returned only 1 generic attraction and template hotel names).
-- **Warm up before your turn**: run each demo trip once. First run takes ~12 s (live API calls); repeats are instant because of caching.
+- **Warm up before your turn**: run each demo trip once. With Gemini on, each plan takes ~20–25 s (Gemini writes a fresh itinerary every time; the map/weather data is cached, so only the first run adds ~10 s more). Keep talking through the Agent Trace while it loads.
 - You need **internet** (phone hotspot as backup). Without it the fallbacks still produce a plan, but explain that.
 - If the frontend says backend offline: check the Flask window is running on port 5000.
 - **Port 5000 must be free before you start.** On 14 Nov another project ("SmartAttend API") was already running on port 5000. In that state the navbar still says "Backend connected" (it answers the health check) but "Create my trip plan" fails. Close that other project first, then run `start.bat`. Quick check: open `http://127.0.0.1:5000/api/health` — it must say "Research-Based AI Travel Agent for India".
@@ -160,7 +163,7 @@ Every external call has a timeout, an in-memory cache and a fallback:
 
 An examiner who reads the code will find these. Do not bluff; use the suggested answer.
 
-1. **The LLM is currently OFF on this laptop.** `backend/.env` still has the placeholder key, so `has_api_key = False` and the itinerary comes from the deterministic builder. The health badge says "Resilient Agentic Engine (No API key needed)". (The `google-genai` package was also missing from the venv — that is now installed.) **Fix tonight:** get a free key from Google AI Studio, put it in `backend/.env` as `GEMINI_API_KEY=...`, restart, and test. The code tries `gemini-3.8-flash`, then `gemini-2.0-flash`, then `gemini-1.5-flash`; I could not verify these model names without a key, so check the backend window for "generation attempt failed" messages. If you cannot get it working, say: "it is designed to degrade gracefully — the agent loop does not depend on the LLM."
+1. **Gemini depends on internet and a free-tier key.** Gemini is now ON (key in `backend/.env`, verified 15 Nov). It tries `gemini-3.6-flash`, then `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, each with a 45 s timeout, then falls back to the deterministic builder. (`gemini-3.8-flash` was tried first but did not answer within 90 s on this key, so it is not the default.) A Gemini plan takes about 20–25 s. The last trace step says which engine wrote the itinerary. If Wi-Fi or quota fails during the exam, say: "it is designed to degrade gracefully — the agent loop does not depend on the LLM." Test with `backend\venv\Scripts\python.exe backend\check_gemini.py` (it uses 3 requests, so run it once only). **Free-tier limit: about 20 requests per day per model**, reset around 1:30 PM IST; testing on 15 Nov used most of that day's quota. On exam day, run each demo trip once to warm the cache and avoid extra test runs.
 2. **"Is the LLM deciding which tool to call?" — No.** The orchestration is a fixed Python pipeline; the `thought` strings in the trace are templates, not LLM output. Gemini is used only for the final itinerary writing. *Answer:* "It is a deterministic, code-orchestrated agent workflow following the ReAct pattern. We chose that over LLM-driven function calling for reliability and zero cost; the LLM handles language generation, tools handle facts and maths. Making the LLM choose tools via function calling is the natural next step."
 3. **The revision loop's levers are fixed rules.** It is a genuine loop now (see step 5), but the order of levers is hard-coded, not chosen by the LLM, and it only changes style and transport mode (not trip length, train class or individual activities). *Answer:* "It is a rule-based reflection policy: least-disruptive lever first. If nothing is left it reports the budget as infeasible instead of faking a valid plan."
 4. **Chat assistant is keyword matching**, not LLM (`cheaper/reduce` → re-plan at 85%; `veg`; `hectic`).
@@ -177,7 +180,8 @@ An examiner who reads the code will find these. Do not bluff; use the suggested 
 2. **Explain ReAct.** Thought → Action → Observation loop; see section 4.
 3. **Which APIs, and why these?** Nominatim, OSRM, Open-Meteo, Wikipedia — all free, no key, open data.
 4. **What if an API fails?** Timeouts + caches + fallbacks (Haversine × 1.28, hub coordinates, default weather).
-4b. **What if the user types a city that doesn't exist?** Geocoding returns nothing, so the agent stops at the perception step and raises `LocationNotFoundError`; Flask returns HTTP 400 and the form shows "Could not find the destination '…' in India. Please check the spelling…".
+4b. **Why cache Gemini answers?** The free tier allows only ~20 requests per day per model; the same trip gives the same researched data, so reusing the answer saves quota and time.
+4c. **What if the user types a city that doesn't exist?** Geocoding returns nothing, so the agent stops at the perception step and raises `LocationNotFoundError`; Flask returns HTTP 400 and the form shows "Could not find the destination '…' in India. Please check the spelling…".
 5. **What is Haversine?** Great-circle distance between two lat/lon points on a sphere (R = 6371 km).
 6. **Why Flask?** Lightweight, Python (same language as the tools/LLM SDK), easy REST.
 7. **What is CORS and why enabled?** Browser blocks cross-origin requests; frontend (5173) and backend (5000) are different origins, so `flask-cors` allows `/api/*`. In dev, Vite also proxies `/api`.
@@ -185,7 +189,7 @@ An examiner who reads the code will find these. Do not bluff; use the suggested 
 9. **How does frontend talk to backend?** `fetch` JSON calls in `services/api.js`; it auto-detects the API base via the health check.
 10. **Where is the API key stored?** `backend/.env`, loaded by `python-dotenv` in `config.py`, ignored by git.
 11. **How do you stop hallucination?** Give Gemini only researched names, demand JSON, do maths in Python, fall back if JSON is invalid.
-12. **How is Gemini's output parsed?** Strip ```` ```json ```` fences with regex, `json.loads`, check `itinerary` is non-empty; else try next model.
+12. **How is Gemini's output parsed?** The request sets `response_mime_type: "application/json"` so Gemini replies in raw JSON; the code still strips any ```` ```json ```` fences with regex, runs `json.loads`, checks `itinerary` is non-empty, else tries the next model. Map links are added afterwards for each place.
 13. **How is the budget validated?** `variance = budget − total`; negative → rejected with severity and recommendations.
 14. **What changes on revision?** One lever per round — Luxury → Moderate, Flight → Train, Moderate → Budget — recompute, re-validate, repeat until it fits or no lever remains (max 5 rounds).
 15. **How are rooms calculated?** `ceil(adults / 2)`; nights = days − 1.
@@ -200,7 +204,7 @@ An examiner who reads the code will find these. Do not bluff; use the suggested 
 
 ## 8. Checklist for tonight
 
-- [ ] Add Gemini key to `backend/.env` and test one trip (or decide to demo without it and know the answer in 6.1).
+- [ ] Run `check_gemini.py` on exam morning; it must end with "Gemini is working" (key is already in `backend/.env`).
 - [ ] Run `start.bat`, do all three demo runs once.
 - [ ] Hand-calculate the ₹36,233 example once.
 - [ ] Read `orchestrator.py` (lines 42–318) and `budget_tools.py` fully — examiners ask "show me where this happens".

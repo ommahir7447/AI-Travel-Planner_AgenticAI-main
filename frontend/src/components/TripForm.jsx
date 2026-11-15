@@ -17,6 +17,9 @@ import {
   Car
 } from "lucide-react";
 
+// Approximate fixed exchange rate; keep in sync with USD_TO_INR in backend/config.py.
+const USD_TO_INR = 85;
+
 const POPULAR_DESTINATIONS = [
   { name: "Udaipur, Rajasthan", defaultBudget: 16000 },
   { name: "Goa (North & South)", defaultBudget: 22000 },
@@ -279,7 +282,15 @@ export default function TripForm({ onSubmit, isLoading }) {
                 className="input-box"
                 style={{ width: "95px", flexShrink: 0 }}
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  // Convert the typed budget so switching currency keeps roughly the same amount
+                  // (approximate rate; the backend uses the same fixed rate).
+                  const amount = Number(budget) || 0;
+                  if (next === "USD" && currency === "INR") setBudget(Math.max(20, Math.round(amount / USD_TO_INR / 10) * 10));
+                  if (next === "INR" && currency === "USD") setBudget(Math.max(1000, Math.round((amount * USD_TO_INR) / 500) * 500));
+                  setCurrency(next);
+                }}
               >
                 <option value="INR">INR (₹)</option>
                 <option value="USD">USD ($)</option>
@@ -288,8 +299,8 @@ export default function TripForm({ onSubmit, isLoading }) {
                 id="budget-input"
                 className="input-box"
                 type="number"
-                min="1000"
-                step="500"
+                min={currency === "USD" ? 20 : 1000}
+                step={currency === "USD" ? 10 : 500}
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 placeholder="Budget limit for all travelers"

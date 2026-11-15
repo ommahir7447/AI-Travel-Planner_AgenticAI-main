@@ -2,6 +2,8 @@ import os
 import sys
 import json
 import re
+import copy
+import urllib.parse
 from typing import Dict, Any, List, Optional
 
 backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +19,29 @@ from tools.eco_tools import calculate_eco_score
 from tools.realtime_tools import solve_trip_disruption
 from providers.provider_manager import ProviderManager
 from agent.prompts import SYSTEM_AGENT_PROMPT
+
+_GEMINI_CACHE_PATH = os.path.join(backend_dir, "data", "gemini_cache.json")
+
+
+def _load_gemini_cache() -> Dict[str, Any]:
+    try:
+        with open(_GEMINI_CACHE_PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _save_gemini_cache() -> None:
+    try:
+        with open(_GEMINI_CACHE_PATH, "w", encoding="utf-8") as f:
+            json.dump(_GEMINI_CACHE, f, ensure_ascii=False)
+    except Exception as e:
+        print(f"[Orchestrator] Could not save Gemini cache: {e}")
+
+
+# Saved to disk so cached itineraries survive a backend restart.
+_GEMINI_CACHE: Dict[str, Any] = _load_gemini_cache()
+
 
 class LocationNotFoundError(ValueError):
     """Raised when geocoding cannot resolve a city the user typed."""
@@ -38,7 +63,12 @@ class TravelAgentOrchestrator:
         if self.has_api_key:
             try:
                 from google import genai
-                self.client = genai.Client(api_key=self.api_key)
+                # Per-request timeout (ms) so a slow model can never freeze the planner;
+                # on timeout the next fallback model (or the deterministic builder) is used.
+                self.client = genai.Client(
+                    api_key=self.api_key,
+                    http_options={"timeout": Config.GEMINI_TIMEOUT_SECONDS * 1000},
+                )
             except Exception as e:
                 print(f"[Warning] Failed to initialize Google GenAI SDK: {e}.")
                 self.has_api_key = False
@@ -59,7 +89,13 @@ class TravelAgentOrchestrator:
         seniors = int(user_request.get("seniors", 0))
         
         budget = float(user_request.get("total_budget", 20000))
-        currency = user_request.get("currency", "INR")
+        # All cost tools use Indian rupee rates. If the user works in USD, convert the
+        # budget to INR for the agent's maths and convert the results back at the end.
+        display_currency = str(user_request.get("currency", "INR") or "INR").upper()
+        fx_rate = Config.USD_TO_INR if display_currency == "USD" else 1.0
+        display_budget = budget
+        budget = budget * fx_rate
+        currency = "INR"
         travel_style = user_request.get("travel_style", "Moderate")
         transport_mode = user_request.get("transport_mode", "Train")
         food_preference = user_request.get("food_preference", "All Local & North Indian")
@@ -67,7 +103,7 @@ class TravelAgentOrchestrator:
         accessibility = user_request.get("accessibility", "Standard")
         
         include_intercity = user_request.get("include_intercity_transit", True)
-        budget_inclusions = user_request.get("budget_inclusions", {
+        budget_inclusions = dict(user_request.get("budget_inclusions") or {
             "intercity_transit": include_intercity,
             "accommodation": True,
             "meals": True,
@@ -123,7 +159,13 @@ class TravelAgentOrchestrator:
         weather_info = research.get("weather", {})
         transit_info = research.get("transit_options", {})
         road_km = transit_info.get("road_distance_km", 0) if transit_info else 0
-        trace[-1]["result"] = f"Retrieved road distance: {road_km} km. Weather: {weather_info.get('current_temperature_c')}°C ({weather_info.get('condition')}). Found {len(research.get('attractions', []))} verified attractions, {len(research.get('hotels', []))} hotels, and {len(research.get('restaurants', []))} restaurants."
+        same_area = road_km < 25
+        if same_area:
+            # Origin and destination are the same city: there is no intercity journey to pay for.
+            include_intercity = False
+            budget_inclusions["intercity_transit"] = False
+            transport_mode = "Local only (same city)"
+        trace[-1]["result"] = f"Retrieved road distance: {road_km} km{' (same city: intercity transit excluded)' if same_area else ''}. Weather: {weather_info.get('current_temperature_c')}°C ({weather_info.get('condition')}). Found {len(research.get('attractions', []))} verified attractions, {len(research.get('hotels', []))} hotels, and {len(research.get('restaurants', []))} restaurants."
 
         # ----------------------------------------------------
         # Step 3: DETERMINISTIC EXPENSE CALCULATION (ACTION)
@@ -143,7 +185,7 @@ class TravelAgentOrchestrator:
             travel_style=current_style,
             intercity_transport_mode=current_mode,
             include_intercity_transit=include_intercity,
-            transit_research=transit_info,
+            transit_research=None if same_area else transit_info,
             adults=adults,
             children=children,
             seniors=seniors,
@@ -216,7 +258,7 @@ class TravelAgentOrchestrator:
                 travel_style=current_style,
                 intercity_transport_mode=current_mode,
                 include_intercity_transit=include_intercity,
-                transit_research=transit_info,
+                transit_research=None if same_area else transit_info,
                 adults=adults,
                 children=children,
                 seniors=seniors,
@@ -259,7 +301,17 @@ class TravelAgentOrchestrator:
             except Exception as e:
                 print(f"[Warning] Gemini generation error: {e}. Using deterministic synthesis.")
 
-        if not itinerary_data or "itinerary" not in itinerary_data or len(itinerary_data["itinerary"]) == 0:
+        if itinerary_data and itinerary_data.get("itinerary"):
+            itinerary_source = f"Gemini LLM ({itinerary_data.pop('_model_used', Config.DEFAULT_MODEL)})"
+            # Gemini returns place names only; add the same Google Maps links the deterministic builder provides.
+            for day in itinerary_data["itinerary"]:
+                for slot in ("morning", "afternoon", "evening"):
+                    s = day.get(slot)
+                    if isinstance(s, dict) and s.get("place_to_visit") and not s.get("map_url"):
+                        q = urllib.parse.quote(f"{s['place_to_visit']}, {dest_display}, India")
+                        s["map_url"] = f"https://www.google.com/maps/search/?api=1&query={q}"
+        else:
+            itinerary_source = "Deterministic builder (Gemini unavailable)" if self.has_api_key else "Deterministic builder (no Gemini API key)"
             itinerary_data = self._build_deterministic_itinerary(
                 research=research,
                 duration=duration,
@@ -269,6 +321,7 @@ class TravelAgentOrchestrator:
                 currency=currency,
                 expenses=expenses
             )
+        trace[-1]["result"] += f" Itinerary written by: {itinerary_source}."
 
         # ----------------------------------------------------
         # Step 7: VALUE-ADD SENSING TOOLS (Safety, Packing, Eco)
@@ -326,7 +379,8 @@ class TravelAgentOrchestrator:
             "transport_mode": current_mode,
             "food_preference": food_preference,
             "was_revised_by_agent": was_revised,
-            "currency": currency,
+            "itinerary_source": itinerary_source,
+            "currency": display_currency,
             "summary": itinerary_data.get("summary", f"A {duration}-day research-backed trip to {dest_display} from {origin_display}."),
             "best_season": research.get("best_season", "October to March"),
             "travel_tips": research.get("local_transport_advice", "Auto rickshaws and app cabs are available."),
@@ -336,21 +390,59 @@ class TravelAgentOrchestrator:
             "accommodations": research.get("hotels", []),
             "must_try_foods": research.get("must_try_foods", []),
             "itinerary": itinerary_data.get("itinerary", []),
-            "budget_summary": {
-                "user_budget": budget,
-                "total_estimated": total_estimated,
-                "is_within_budget": val["is_valid"],
-                "variance": val["variance"],
-                "breakdown": expenses["breakdown"],
-                "inclusions": expenses.get("inclusions"),
-                "assumptions": expenses.get("assumptions", []),
-                "per_person_cost": expenses.get("per_person_cost", round(total_estimated / travelers)),
-                "budget_status_message": val["message"]
-            },
+            "budget_summary": self._budget_summary_for_display(
+                display_currency, fx_rate, display_budget, total_estimated, val, expenses, travelers
+            ),
             "agent_trace": trace,
             "safety_info": safety_info,
             "packing_list": packing_list,
             "eco_info": eco_info
+        }
+
+    @staticmethod
+    def _budget_summary_for_display(
+        display_currency: str,
+        fx_rate: float,
+        display_budget: float,
+        total_inr: float,
+        validation: Dict[str, Any],
+        expenses: Dict[str, Any],
+        travelers: int,
+    ) -> Dict[str, Any]:
+        """Builds the budget summary in the user's currency (agent maths always runs in INR)."""
+        assumptions = list(expenses.get("assumptions", []))
+        if fx_rate == 1.0:
+            return {
+                "user_budget": display_budget,
+                "total_estimated": total_inr,
+                "is_within_budget": validation["is_valid"],
+                "variance": validation["variance"],
+                "breakdown": expenses["breakdown"],
+                "inclusions": expenses.get("inclusions"),
+                "assumptions": assumptions,
+                "per_person_cost": expenses.get("per_person_cost", round(total_inr / travelers)),
+                "budget_status_message": validation["message"],
+            }
+
+        def conv(v: float) -> int:
+            return round(v / fx_rate)
+
+        total = conv(total_inr)
+        disp_val = validate_budget_constraint(estimated_total=total, user_budget=display_budget, currency=display_currency)
+        assumptions.append(
+            f"All costs are calculated in INR and converted to {display_currency} at an approximate fixed rate of "
+            f"1 {display_currency} = INR {fx_rate:g}."
+        )
+        return {
+            "user_budget": display_budget,
+            "total_estimated": total,
+            "is_within_budget": validation["is_valid"],
+            "variance": round(display_budget - total, 2),
+            "breakdown": {k: conv(v) for k, v in expenses["breakdown"].items()},
+            "inclusions": expenses.get("inclusions"),
+            "assumptions": assumptions,
+            "per_person_cost": round(total / max(1, travelers)),
+            "budget_status_message": disp_val["message"],
         }
 
     def _generate_with_gemini(
@@ -447,17 +539,37 @@ Return ONLY valid JSON matching this schema:
 }}
 Ensure all {duration} days are completely populated in the itinerary array.
 """
-        models = [Config.DEFAULT_MODEL, Config.FALLBACK_MODEL, "gemini-1.5-flash"]
+        # Reuse an earlier Gemini answer for the exact same trip: saves free-tier quota
+        # (20 requests/day per model) and makes repeated demo runs instant.
+        cache_key = json.dumps([destination, origin, duration, travelers, travel_style, transport_mode,
+                                food_preference, expenses["total_estimated_cost"]], ensure_ascii=False)
+        cached = _GEMINI_CACHE.get(cache_key)
+        if cached:
+            print("[Orchestrator] Reusing cached Gemini itinerary for this exact trip")
+            return copy.deepcopy(cached)
+
+        models = [Config.DEFAULT_MODEL] + [m for m in Config.FALLBACK_MODELS if m != Config.DEFAULT_MODEL]
         for m in models:
             try:
-                res = self.client.models.generate_content(model=m, contents=prompt)
-                text = res.text.strip()
+                res = self.client.models.generate_content(
+                    model=m,
+                    contents=prompt,
+                    # Ask Gemini for raw JSON so the reply parses reliably.
+                    config={"response_mime_type": "application/json"},
+                )
+                text = (res.text or "").strip()
+                # Fallback cleanup in case the model still wraps the JSON in ``` fences.
                 text = re.sub(r"^```json\s*", "", text)
                 text = re.sub(r"^```\s*", "", text)
                 text = re.sub(r"\s*```$", "", text)
                 parsed = json.loads(text)
                 if "itinerary" in parsed and len(parsed["itinerary"]) > 0:
+                    parsed["_model_used"] = m
+                    print(f"[Orchestrator] Itinerary generated by {m}")
+                    _GEMINI_CACHE[cache_key] = copy.deepcopy(parsed)
+                    _save_gemini_cache()
                     return parsed
+                print(f"[Orchestrator] Model {m} returned JSON without an itinerary; trying next model.")
             except Exception as e:
                 print(f"[Orchestrator] Model {m} generation attempt failed: {e}")
                 continue
