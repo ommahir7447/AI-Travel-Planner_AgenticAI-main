@@ -1448,6 +1448,18 @@ h1, h2, h3, h4 { color: #302722; }
 }
 #intercity-transit-card .transit-option-card:hover { background: var(--surface-card); border-color: var(--color-primary); }
 #intercity-transit-card .transit-option-heading { border-color: var(--border-warm); }
+#intercity-transit-card .transit-option-card.is-selected { border: 2px solid var(--color-primary); background: var(--surface-card); }
+.transit-picked-badge {
+  display: inline-flex; align-items: center; gap: .3rem; margin-bottom: .55rem;
+  padding: .2rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700;
+  color: var(--text-primary-on-accent); background: var(--color-primary);
+}
+.transit-switch-note {
+  display: flex; align-items: flex-start; gap: .45rem; margin: -.4rem 0 1rem;
+  padding: .6rem .8rem; border-radius: var(--radius-md); font-size: .82rem;
+  color: var(--text-body); background: var(--surface-raised); border: 1px solid var(--border-warm);
+}
+.transit-switch-note svg { flex-shrink: 0; margin-top: 2px; color: var(--color-primary); }
 #intercity-transit-card .transit-mode { color: var(--text-heading); }
 #intercity-transit-card .transit-duration { color: var(--color-info-strong); }
 #intercity-transit-card .transit-option-advisory { color: var(--text-body); }

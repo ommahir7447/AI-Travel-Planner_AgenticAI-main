@@ -154,7 +154,8 @@ class TravelAgentOrchestrator:
             dest_city=dest_display,
             travel_style=travel_style,
             travelers=travelers,
-            currency=currency
+            currency=currency,
+            transport_mode=transport_mode
         )
         weather_info = research.get("weather", {})
         transit_info = research.get("transit_options", {})
@@ -377,6 +378,8 @@ class TravelAgentOrchestrator:
             "seniors": seniors,
             "travel_style": current_style,
             "transport_mode": current_mode,
+            "requested_transport_mode": transport_mode,
+            "intercity_mode_used": expenses.get("intercity_mode_used", ""),
             "food_preference": food_preference,
             "was_revised_by_agent": was_revised,
             "itinerary_source": itinerary_source,

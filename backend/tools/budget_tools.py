@@ -1,5 +1,6 @@
 import math
 from typing import Dict, Any, Optional, List
+from providers.transit_provider import mode_key
 
 def estimate_trip_expenses(
     destination: str,
@@ -77,10 +78,10 @@ def estimate_trip_expenses(
 
     if transit_research and "options" in transit_research:
         dist_km = transit_research.get("road_distance_km", 0)
-        mode_lower = intercity_transport_mode.lower()
+        wanted = mode_key(intercity_transport_mode)
         matched_opt = None
         for opt in transit_research["options"]:
-            if any(w in opt["mode"].lower() for w in mode_lower.split()):
+            if wanted and mode_key(opt["mode"]) == wanted:
                 matched_opt = opt
                 break
         if not matched_opt and len(transit_research["options"]) > 0:
@@ -139,6 +140,7 @@ def estimate_trip_expenses(
             "contingency_fund": contingency
         },
         "total_estimated_cost": total_budgeted_cost,
+        "intercity_mode_used": chosen_mode if total_intercity > 0 else "",
         "per_person_cost": round(total_budgeted_cost / travelers),
         "inclusions": inclusions,
         "assumptions": assumptions,

@@ -29,7 +29,8 @@ class ProviderManager:
         dest_city: str,
         travel_style: str = "Moderate",
         travelers: int = 2,
-        currency: str = "INR"
+        currency: str = "INR",
+        transport_mode: str = ""
     ) -> Dict[str, Any]:
         """
         Executes end-to-end research for an Indian journey.
@@ -56,7 +57,8 @@ class ProviderManager:
                     origin_lon=origin_geo["lon"],
                     dest_lat=dest_lat,
                     dest_lon=dest_lon,
-                    travelers=travelers
+                    travelers=travelers,
+                    preferred_mode=transport_mode
                 )
             except Exception as e:
                 print(f"[ProviderManager] Transit calculation error: {e}")

@@ -3,6 +3,20 @@ from typing import Dict, Any, List
 from .base_provider import BaseTravelProvider
 from .routing_provider import RoutingProvider
 
+
+def mode_key(mode: str) -> str:
+    """Normalises any transport label ("Flight", "Flight (Domestic Air)", "Self-Drive"...) to flight/train/bus/cab."""
+    m = (mode or "").lower()
+    if "flight" in m or "air" in m:
+        return "flight"
+    if "train" in m or "rail" in m:
+        return "train"
+    if "bus" in m:
+        return "bus"
+    if "cab" in m or "drive" in m or "car" in m or "road" in m:
+        return "cab"
+    return ""
+
 class TransitProvider(BaseTravelProvider):
     """
     Evaluates real intercity travel options across Indian cities (Train, Flight, Bus, Road)
@@ -24,14 +38,18 @@ class TransitProvider(BaseTravelProvider):
         origin_lon: float,
         dest_lat: float,
         dest_lon: float,
-        travelers: int = 2
+        travelers: int = 2,
+        preferred_mode: str = ""
     ) -> Dict[str, Any]:
         """
         Calculates realistic, distance-grounded transit options between origin and destination.
+        The traveller's preferred mode is always listed, even outside its usual distance range,
+        so the plan never silently swaps it for something else.
         """
         route_info = self.routing.get_route(origin_lat, origin_lon, dest_lat, dest_lon)
         dist_km = route_info["distance_km"]
         road_hours = route_info["duration_hours"]
+        preferred = mode_key(preferred_mode)
 
         options: List[Dict[str, Any]] = []
 
@@ -63,8 +81,8 @@ class TransitProvider(BaseTravelProvider):
             "advisory": f"Comfortable overnight journey on the {origin_city} - {dest_city} rail route. Book at least 15-30 days in advance on IRCTC for confirmed berths."
         })
 
-        # 2. Domestic Flight Option (If distance > 300 km)
-        if dist_km >= 300:
+        # 2. Domestic Flight Option (If distance >= 300 km, or the traveller asked for it)
+        if dist_km >= 300 or preferred == "flight":
             # Flight time: ~1h 15m to 2h 30m + 2.5h airport checkin buffer
             air_flight_hours = round(1.2 + (dist_km / 1200.0), 1)
             total_flight_journey = round(air_flight_hours + 2.5, 1)
@@ -90,11 +108,16 @@ class TransitProvider(BaseTravelProvider):
                 "duration_formatted": f"Approx. {air_flight_hours} hrs flight time ({total_flight_journey} hrs total with airport transit)",
                 "booking_portal": "Google Flights / Airline Direct",
                 "booking_url": flight_url,
-                "advisory": f"Fastest transit between {origin_city} and {dest_city}. Check IndiGo, Air India, or SpiceJet for direct or 1-stop connections."
+                "advisory": (
+                    f"Fastest transit between {origin_city} and {dest_city}. Check IndiGo, Air India, or SpiceJet for direct or 1-stop connections."
+                    if dist_km >= 300 else
+                    f"Short hop of about {round(dist_km)} km: direct flights between {origin_city} and {dest_city} may be few or need a connection, "
+                    f"and with airport time the train or road is often as quick door to door. Check availability before you book."
+                )
             })
 
-        # 3. Intercity AC Sleeper Bus / State Transport (If distance <= 900 km)
-        if dist_km <= 900:
+        # 3. Intercity AC Sleeper Bus / State Transport (If distance <= 900 km, or asked for)
+        if dist_km <= 900 or preferred == "bus":
             bus_hours = round(road_hours * 1.15, 1)
             bus_fare = max(400, round(dist_km * 1.10))
             redbus_url = f"https://www.redbus.in/bus-tickets/{urllib.parse.quote(origin_city.lower())}-to-{urllib.parse.quote(dest_city.lower())}"
@@ -111,7 +134,7 @@ class TransitProvider(BaseTravelProvider):
             })
 
         # 4. Self-Drive / Outstation Cab (If distance <= 600 km)
-        if dist_km <= 600:
+        if dist_km <= 600 or preferred == "cab":
             # Cab rate in India ~ ₹12 - ₹15/km for sedan, plus toll charges
             cab_cost = round(dist_km * 14.0 + 800)  # plus toll
             options.append({

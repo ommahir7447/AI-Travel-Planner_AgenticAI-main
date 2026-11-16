@@ -34,6 +34,18 @@ const splitHotelPrice = (price) => {
   return match ? { rate: match[1], detail: match[2] } : { rate: String(price || ""), detail: "" };
 };
 
+/** Normalises any transport label to flight / train / bus / cab (mirrors the backend's mode_key). */
+const modeKey = (mode) => {
+  const m = String(mode || "").toLowerCase();
+  if (m.includes("flight") || m.includes("air")) return "flight";
+  if (m.includes("train") || m.includes("rail")) return "train";
+  if (m.includes("bus")) return "bus";
+  if (m.includes("cab") || m.includes("drive") || m.includes("car") || m.includes("road")) return "cab";
+  return "";
+};
+
+const MODE_LABEL = { flight: "Flight", train: "Train", bus: "Bus", cab: "Cab / self-drive" };
+
 const formatSlotTime = (time) => String(time || "")
   .replace(/\b0(\d):/g, "$1:")
   .replace(/\s*(AM|PM)\b/gi, "")
@@ -64,10 +76,16 @@ export default function ItineraryView({ plan }) {
     transit_advice,
     weather,
     transit_options,
+    requested_transport_mode,
+    intercity_mode_used,
     accommodations = [],
     must_try_foods = [],
     itinerary = [],
   } = plan;
+
+  const requestedKey = modeKey(requested_transport_mode);
+  const usedKey = modeKey(intercity_mode_used) || requestedKey;
+  const modeSwitched = requestedKey && usedKey && requestedKey !== usedKey;
 
   const handleShare = () => {
     navigator.clipboard.writeText(
@@ -272,12 +290,19 @@ export default function ItineraryView({ plan }) {
           <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1rem" }}>
             Calculated distance-based fares, journey durations, and direct links to official booking portals.
           </p>
+          {modeSwitched && (
+            <p className="transit-switch-note">
+              <Info size={15} /> You picked {MODE_LABEL[requestedKey]}, but it took the trip over budget, so the agent priced it with {MODE_LABEL[usedKey]}. Your {MODE_LABEL[requestedKey].toLowerCase()} option is still listed below.
+            </p>
+          )}
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
-            {transit_options.options.map((opt, idx) => (
+            {[...transit_options.options]
+              .sort((a, b) => (modeKey(b.mode) === usedKey) - (modeKey(a.mode) === usedKey))
+              .map((opt, idx) => (
               <div
                 key={idx}
-                className="transit-option-card"
+                className={`transit-option-card${modeKey(opt.mode) === usedKey ? " is-selected" : ""}`}
                 style={{
                   display: "flex",
                   flexDirection: "column",
@@ -285,6 +310,11 @@ export default function ItineraryView({ plan }) {
                 }}
               >
                 <div>
+                  {modeKey(opt.mode) === usedKey && (
+                    <span className="transit-picked-badge">
+                      <Check size={13} /> {modeKey(opt.mode) === requestedKey ? "Your choice · counted in budget" : "Counted in budget"}
+                    </span>
+                  )}
                   <div className="transit-option-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.4rem" }}>
                     <div className="transit-mode" style={{ fontWeight: 700, fontSize: "0.98rem" }}>{opt.mode}</div>
                     <span className="tier-badge tier-budget">{opt.tier}</span>
