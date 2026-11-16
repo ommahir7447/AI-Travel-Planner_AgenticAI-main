@@ -50,9 +50,9 @@ export default function SafetyHub({ safetyInfo }) {
         <span
           className="brand-badge"
           style={{
-            background: safety_color === "green" ? "rgba(16, 185, 129, 0.15)" : "rgba(245, 158, 11, 0.15)",
-            color: safety_color === "green" ? "#34d399" : "#fbbf24",
-            borderColor: safety_color === "green" ? "rgba(16, 185, 129, 0.3)" : "rgba(245, 158, 11, 0.3)",
+            background: safety_color === "green" ? "var(--surface-success)" : "var(--surface-warm-tint)",
+            color: safety_color === "green" ? "var(--color-money)" : "var(--color-warm-label)",
+            borderColor: safety_color === "green" ? "var(--border-success)" : "var(--border-rust)",
           }}
         >
           Safety Rating: {safety_rating}
@@ -74,8 +74,8 @@ export default function SafetyHub({ safetyInfo }) {
       >
         <div
           style={{
-            background: "rgba(239, 68, 68, 0.12)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
+            background: "var(--surface-rust-tint)",
+            border: "1px solid var(--border-rust)",
             borderRadius: "var(--radius-md)",
             padding: "0.75rem 1rem",
             display: "flex",
@@ -84,16 +84,16 @@ export default function SafetyHub({ safetyInfo }) {
           }}
         >
           <div>
-            <div style={{ fontSize: "0.75rem", color: "#fca5a5" }}>National Ambulance</div>
-            <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#fff" }}>108</div>
+            <div style={{ fontSize: "0.75rem", color: "var(--color-rust-strong)" }}>National Ambulance</div>
+            <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "var(--text-heading)" }}>108</div>
           </div>
           <a
             href="tel:108"
             className="pill-btn"
             style={{
               padding: "0.35rem 0.65rem",
-              background: "#ef4444",
-              color: "#fff",
+              background: "var(--color-primary)",
+              color: "var(--text-primary-on-accent)",
               display: "flex",
               alignItems: "center",
               gap: "0.3rem",
@@ -106,8 +106,8 @@ export default function SafetyHub({ safetyInfo }) {
 
         <div
           style={{
-            background: "rgba(56, 189, 248, 0.12)",
-            border: "1px solid rgba(56, 189, 248, 0.3)",
+            background: "var(--surface-info)",
+            border: "1px solid var(--border-info)",
             borderRadius: "var(--radius-md)",
             padding: "0.75rem 1rem",
             display: "flex",
@@ -116,16 +116,16 @@ export default function SafetyHub({ safetyInfo }) {
           }}
         >
           <div>
-            <div style={{ fontSize: "0.75rem", color: "#7dd3fc" }}>Police Emergency</div>
-            <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#fff" }}>100</div>
+            <div style={{ fontSize: "0.75rem", color: "var(--text-body)" }}>Police Emergency</div>
+            <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "var(--text-heading)" }}>100</div>
           </div>
           <a
             href="tel:100"
             className="pill-btn"
             style={{
               padding: "0.35rem 0.65rem",
-              background: "#0284c7",
-              color: "#fff",
+              background: "var(--color-info)",
+              color: "var(--text-primary-on-accent)",
               display: "flex",
               alignItems: "center",
               gap: "0.3rem",
@@ -138,8 +138,8 @@ export default function SafetyHub({ safetyInfo }) {
 
         <div
           style={{
-            background: "rgba(168, 85, 247, 0.12)",
-            border: "1px solid rgba(168, 85, 247, 0.3)",
+            background: "var(--surface-warm-tint)",
+            border: "1px solid var(--border-warm)",
             borderRadius: "var(--radius-md)",
             padding: "0.75rem 1rem",
             display: "flex",
@@ -148,8 +148,8 @@ export default function SafetyHub({ safetyInfo }) {
           }}
         >
           <div>
-            <div style={{ fontSize: "0.75rem", color: "#d8b4fe" }}>Tourist Police Helpline</div>
-            <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "#fff" }}>
+            <div style={{ fontSize: "0.75rem", color: "var(--color-warm-label)" }}>Tourist Police Helpline</div>
+            <div style={{ fontSize: "0.92rem", fontWeight: 800, color: "var(--text-heading)" }}>
               {local_emergency.tourist_police || "1800-111-363"}
             </div>
           </div>
@@ -158,8 +158,8 @@ export default function SafetyHub({ safetyInfo }) {
             className="pill-btn"
             style={{
               padding: "0.35rem 0.65rem",
-              background: "#9333ea",
-              color: "#fff",
+              background: "var(--color-warm-label)",
+              color: "var(--text-primary-on-accent)",
               display: "flex",
               alignItems: "center",
               gap: "0.3rem",
@@ -172,8 +172,8 @@ export default function SafetyHub({ safetyInfo }) {
 
         <div
           style={{
-            background: "rgba(236, 72, 153, 0.12)",
-            border: "1px solid rgba(236, 72, 153, 0.3)",
+            background: "#F6E8EC",
+            border: "1px solid #E2C3CC",
             borderRadius: "var(--radius-md)",
             padding: "0.75rem 1rem",
             display: "flex",
@@ -182,16 +182,16 @@ export default function SafetyHub({ safetyInfo }) {
           }}
         >
           <div>
-            <div style={{ fontSize: "0.75rem", color: "#f472b6" }}>Women Safety Helpline</div>
-            <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "#fff" }}>1091</div>
+            <div style={{ fontSize: "0.75rem", color: "#8E3B57" }}>Women Safety Helpline</div>
+            <div style={{ fontSize: "1.15rem", fontWeight: 800, color: "var(--text-heading)" }}>1091</div>
           </div>
           <a
             href="tel:1091"
             className="pill-btn"
             style={{
               padding: "0.35rem 0.65rem",
-              background: "#db2777",
-              color: "#fff",
+              background: "#8E3B57",
+              color: "var(--text-primary-on-accent)",
               display: "flex",
               alignItems: "center",
               gap: "0.3rem",
@@ -208,7 +208,7 @@ export default function SafetyHub({ safetyInfo }) {
         {/* Nearest Hospitals */}
         <div
           style={{
-            background: "rgba(15, 23, 42, 0.6)",
+            background: "var(--surface-raised)",
             border: "1px solid var(--border-subtle)",
             borderRadius: "var(--radius-md)",
             padding: "1rem",
@@ -218,14 +218,14 @@ export default function SafetyHub({ safetyInfo }) {
             style={{
               fontWeight: 700,
               fontSize: "0.95rem",
-              color: "#fff",
+              color: "var(--text-heading)",
               display: "flex",
               alignItems: "center",
               gap: "0.4rem",
               marginBottom: "0.75rem",
             }}
           >
-            <HeartPulse size={16} color="#ef4444" />
+            <HeartPulse size={16} color="var(--color-primary)" />
             Verified City Hospitals & Emergency Centers
           </div>
 
@@ -234,23 +234,23 @@ export default function SafetyHub({ safetyInfo }) {
               <div
                 key={i}
                 style={{
-                  background: "rgba(0, 0, 0, 0.3)",
+                  background: "var(--surface-card)",
                   borderRadius: "var(--radius-sm)",
                   padding: "0.65rem 0.75rem",
                   fontSize: "0.82rem",
-                  borderLeft: h.emergency ? "3px solid #ef4444" : "3px solid #38bdf8",
+                  borderLeft: h.emergency ? "3px solid var(--color-primary)" : "3px solid var(--color-info)",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                  <strong style={{ color: "#fff" }}>{h.name}</strong>
+                  <strong style={{ color: "var(--text-heading)" }}>{h.name}</strong>
                   {h.emergency && (
                     <span
                       style={{
                         fontSize: "0.7rem",
                         padding: "0.1rem 0.4rem",
                         borderRadius: "4px",
-                        background: "rgba(239, 68, 68, 0.2)",
-                        color: "#f87171",
+                        background: "var(--surface-rust-tint)",
+                        color: "var(--color-rust-strong)",
                         fontWeight: 700,
                       }}
                     >
@@ -262,7 +262,7 @@ export default function SafetyHub({ safetyInfo }) {
                   <MapPin size={12} style={{ display: "inline", marginRight: "3px" }} />
                   {h.address}
                 </div>
-                <div style={{ color: "#38bdf8", fontSize: "0.78rem" }}>
+                <div style={{ color: "var(--color-info)", fontSize: "0.78rem" }}>
                   Phone: {h.phone} ({h.type})
                 </div>
               </div>
@@ -273,7 +273,7 @@ export default function SafetyHub({ safetyInfo }) {
         {/* Scam Alerts & Health Advisory */}
         <div
           style={{
-            background: "rgba(15, 23, 42, 0.6)",
+            background: "var(--surface-raised)",
             border: "1px solid var(--border-subtle)",
             borderRadius: "var(--radius-md)",
             padding: "1rem",
@@ -283,26 +283,26 @@ export default function SafetyHub({ safetyInfo }) {
             style={{
               fontWeight: 700,
               fontSize: "0.95rem",
-              color: "#fff",
+              color: "var(--text-heading)",
               display: "flex",
               alignItems: "center",
               gap: "0.4rem",
               marginBottom: "0.75rem",
             }}
           >
-            <AlertTriangle size={16} color="#fbbf24" />
+            <AlertTriangle size={16} color="var(--color-warm-label)" />
             Local Scam Alerts & Health Advisories
           </div>
 
           {health_advisory && (
             <div
               style={{
-                background: "rgba(245, 158, 11, 0.08)",
-                border: "1px solid rgba(245, 158, 11, 0.2)",
+                background: "var(--surface-warm-tint)",
+                border: "1px solid var(--border-rust)",
                 borderRadius: "var(--radius-sm)",
                 padding: "0.6rem 0.75rem",
                 fontSize: "0.8rem",
-                color: "#fde68a",
+                color: "var(--text-body)",
                 marginBottom: "0.75rem",
               }}
             >
@@ -310,8 +310,8 @@ export default function SafetyHub({ safetyInfo }) {
             </div>
           )}
 
-          <div style={{ fontSize: "0.82rem", color: "#cbd5e1" }}>
-            <div style={{ fontWeight: 700, color: "#f87171", marginBottom: "0.3rem" }}>
+          <div style={{ fontSize: "0.82rem", color: "var(--text-body)" }}>
+            <div style={{ fontWeight: 700, color: "var(--color-rust-strong)", marginBottom: "0.3rem" }}>
               Known Tourist Pitfalls to Avoid:
             </div>
             <ul style={{ paddingLeft: "1.1rem", margin: 0 }}>
@@ -324,7 +324,7 @@ export default function SafetyHub({ safetyInfo }) {
           </div>
 
           {group_specific_notes.length > 0 && (
-            <div style={{ marginTop: "0.75rem", fontSize: "0.78rem", color: "#a5b4fc" }}>
+            <div style={{ marginTop: "0.75rem", fontSize: "0.78rem", color: "var(--color-primary)" }}>
               {group_specific_notes.map((note, i) => (
                 <div key={i} style={{ marginTop: "0.2rem" }}>
                   ℹ️ {note}

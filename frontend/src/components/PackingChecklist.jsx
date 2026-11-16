@@ -45,10 +45,10 @@ export default function PackingChecklist({ packingList }) {
           </h3>
         </div>
         <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-          <span className="brand-badge" style={{ background: "rgba(56, 189, 248, 0.15)", color: "#38bdf8" }}>
+          <span className="brand-badge" style={{ background: "var(--surface-info)", color: "var(--color-info)" }}>
             Climate: {weather_label}
           </span>
-          <span className="brand-badge" style={{ background: "rgba(16, 185, 129, 0.15)", color: "#34d399" }}>
+          <span className="brand-badge" style={{ background: "var(--surface-success)", color: "var(--color-money)" }}>
             {luggage_recommendation}
           </span>
         </div>
@@ -60,14 +60,14 @@ export default function PackingChecklist({ packingList }) {
           <span style={{ color: "var(--text-secondary)" }}>
             Packing Readiness: <strong>{checkedCount}</strong> of <strong>{total_items}</strong> items packed
           </span>
-          <span style={{ color: progressPercent === 100 ? "#34d399" : "#38bdf8", fontWeight: 700 }}>
+          <span style={{ color: progressPercent === 100 ? "var(--color-money)" : "var(--color-info)", fontWeight: 700 }}>
             {progressPercent}%
           </span>
         </div>
         <div
           style={{
             height: "8px",
-            background: "rgba(255, 255, 255, 0.08)",
+            background: "var(--border-warm)",
             borderRadius: "999px",
             overflow: "hidden",
           }}
@@ -96,7 +96,7 @@ export default function PackingChecklist({ packingList }) {
           <div
             key={category}
             style={{
-              background: "rgba(15, 23, 42, 0.6)",
+              background: "var(--surface-raised)",
               border: "1px solid var(--border-subtle)",
               borderRadius: "var(--radius-md)",
               padding: "0.85rem 1rem",
@@ -106,9 +106,9 @@ export default function PackingChecklist({ packingList }) {
               style={{
                 fontSize: "0.88rem",
                 fontWeight: 700,
-                color: "#a5b4fc",
+                color: "var(--color-primary)",
                 marginBottom: "0.6rem",
-                borderBottom: "1px solid rgba(255, 255, 255, 0.06)",
+                borderBottom: "1px solid var(--border-warm)",
                 paddingBottom: "0.3rem",
               }}
             >
@@ -128,12 +128,12 @@ export default function PackingChecklist({ packingList }) {
                       gap: "0.5rem",
                       cursor: "pointer",
                       fontSize: "0.82rem",
-                      color: isChecked ? "var(--text-muted)" : "#cbd5e1",
+                      color: isChecked ? "var(--text-muted)" : "var(--text-body)",
                       textDecoration: isChecked ? "line-through" : "none",
                       transition: "all 0.15s ease",
                     }}
                   >
-                    <span style={{ color: isChecked ? "#34d399" : "var(--text-secondary)", marginTop: "2px" }}>
+                    <span style={{ color: isChecked ? "var(--color-money)" : "var(--text-secondary)", marginTop: "2px" }}>
                       {isChecked ? <CheckSquare size={16} /> : <Square size={16} />}
                     </span>
                     <div style={{ flex: 1 }}>
@@ -159,13 +159,13 @@ export default function PackingChecklist({ packingList }) {
             marginTop: "1.25rem",
             padding: "0.75rem 1rem",
             borderRadius: "var(--radius-sm)",
-            background: "rgba(0, 0, 0, 0.25)",
+            background: "var(--surface-raised)",
             border: "1px solid var(--border-subtle)",
             fontSize: "0.8rem",
             color: "var(--text-secondary)",
           }}
         >
-          <strong style={{ color: "#fff" }}>Pro Luggage Tips:</strong>
+          <strong style={{ color: "var(--text-heading)" }}>Pro Luggage Tips:</strong>
           <ul style={{ margin: "0.4rem 0 0 1rem", padding: 0 }}>
             {packing_tips.slice(0, 3).map((tip, i) => (
               <li key={i} style={{ marginBottom: "0.2rem" }}>

@@ -65,7 +65,7 @@ export default function EcoFootprintCard({ ecoInfo }) {
       >
         <div
           style={{
-            background: "rgba(15, 23, 42, 0.7)",
+            background: "var(--surface-raised)",
             border: "1px solid var(--border-subtle)",
             borderRadius: "var(--radius-md)",
             padding: "0.85rem 1rem",
@@ -74,7 +74,7 @@ export default function EcoFootprintCard({ ecoInfo }) {
           <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", textTransform: "uppercase" }}>
             Total Carbon Footprint
           </div>
-          <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#fff", marginTop: "0.2rem" }}>
+          <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "var(--text-heading)", marginTop: "0.2rem" }}>
             {carbon_footprint.total_co2_kg} <span style={{ fontSize: "0.85rem", color: "var(--text-secondary)" }}>kg CO₂</span>
           </div>
           <div style={{ fontSize: "0.74rem", color: "var(--text-secondary)" }}>
@@ -84,38 +84,38 @@ export default function EcoFootprintCard({ ecoInfo }) {
 
         <div
           style={{
-            background: "rgba(16, 185, 129, 0.08)",
-            border: "1px solid rgba(16, 185, 129, 0.25)",
+            background: "var(--surface-success)",
+            border: "1px solid var(--border-success)",
             borderRadius: "var(--radius-md)",
             padding: "0.85rem 1rem",
           }}
         >
-          <div style={{ fontSize: "0.75rem", color: "#34d399", textTransform: "uppercase" }}>
+          <div style={{ fontSize: "0.75rem", color: "var(--color-money)", textTransform: "uppercase" }}>
             Trees to Neutralize
           </div>
-          <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#34d399", marginTop: "0.2rem" }}>
-            {carbon_footprint.trees_to_offset} <span style={{ fontSize: "0.85rem", color: "#a7f3d0" }}>Tree(s)</span>
+          <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "var(--color-money)", marginTop: "0.2rem" }}>
+            {carbon_footprint.trees_to_offset} <span style={{ fontSize: "0.85rem", color: "var(--text-body)" }}>Tree(s)</span>
           </div>
-          <div style={{ fontSize: "0.74rem", color: "#a7f3d0" }}>
+          <div style={{ fontSize: "0.74rem", color: "var(--text-body)" }}>
             Absorbs this footprint over 1 year
           </div>
         </div>
 
         <div
           style={{
-            background: "rgba(56, 189, 248, 0.08)",
-            border: "1px solid rgba(56, 189, 248, 0.25)",
+            background: "var(--surface-info)",
+            border: "1px solid var(--border-info)",
             borderRadius: "var(--radius-md)",
             padding: "0.85rem 1rem",
           }}
         >
-          <div style={{ fontSize: "0.75rem", color: "#38bdf8", textTransform: "uppercase" }}>
+          <div style={{ fontSize: "0.75rem", color: "var(--color-info)", textTransform: "uppercase" }}>
             Intercity Transport CO₂
           </div>
-          <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#38bdf8", marginTop: "0.2rem" }}>
-            {carbon_footprint.intercity_co2_kg} <span style={{ fontSize: "0.85rem", color: "#7dd3fc" }}>kg</span>
+          <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "var(--color-info)", marginTop: "0.2rem" }}>
+            {carbon_footprint.intercity_co2_kg} <span style={{ fontSize: "0.85rem", color: "var(--text-body)" }}>kg</span>
           </div>
-          <div style={{ fontSize: "0.74rem", color: "#7dd3fc" }}>
+          <div style={{ fontSize: "0.74rem", color: "var(--text-body)" }}>
             Local transit: {carbon_footprint.local_co2_kg} kg
           </div>
         </div>
@@ -124,7 +124,7 @@ export default function EcoFootprintCard({ ecoInfo }) {
       {/* Transit Alternatives Carbon Comparison */}
       {transport_alternatives.length > 0 && (
         <div style={{ marginBottom: "1.25rem" }}>
-          <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "#fff", marginBottom: "0.6rem" }}>
+          <div style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--text-heading)", marginBottom: "0.6rem" }}>
             Transport Emissions Comparison (Same Route):
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "0.5rem" }}>
@@ -132,8 +132,8 @@ export default function EcoFootprintCard({ ecoInfo }) {
               <div
                 key={idx}
                 style={{
-                  background: alt.is_selected ? "rgba(99, 102, 241, 0.15)" : "rgba(0, 0, 0, 0.3)",
-                  border: alt.is_selected ? "1px solid #818cf8" : "1px solid var(--border-subtle)",
+                  background: alt.is_selected ? "var(--surface-rust-tint)" : "var(--surface-card)",
+                  border: alt.is_selected ? "1px solid var(--border-rust)" : "1px solid var(--border-subtle)",
                   borderRadius: "var(--radius-sm)",
                   padding: "0.6rem 0.8rem",
                   fontSize: "0.8rem",
@@ -143,14 +143,14 @@ export default function EcoFootprintCard({ ecoInfo }) {
                 }}
               >
                 <div>
-                  <strong style={{ color: "#fff" }}>{alt.mode}</strong>
+                  <strong style={{ color: "var(--text-heading)" }}>{alt.mode}</strong>
                   {alt.is_selected && (
-                    <span style={{ fontSize: "0.7rem", color: "#a5b4fc", display: "block" }}>
+                    <span style={{ fontSize: "0.7rem", color: "var(--color-primary)", display: "block" }}>
                       (Selected Mode)
                     </span>
                   )}
                 </div>
-                <div style={{ textAlign: "right", color: "#38bdf8", fontWeight: 700 }}>
+                <div style={{ textAlign: "right", color: "var(--color-info)", fontWeight: 700 }}>
                   {alt.co2_kg} kg CO₂
                 </div>
               </div>
@@ -164,14 +164,14 @@ export default function EcoFootprintCard({ ecoInfo }) {
         <div
           style={{
             padding: "0.75rem 1rem",
-            background: "rgba(0, 0, 0, 0.25)",
+            background: "var(--surface-raised)",
             borderRadius: "var(--radius-sm)",
             border: "1px solid var(--border-subtle)",
             fontSize: "0.8rem",
             color: "var(--text-secondary)",
           }}
         >
-          <strong style={{ color: "#34d399" }}>Sustainable Travel Best Practices:</strong>
+          <strong style={{ color: "var(--color-money)" }}>Sustainable Travel Best Practices:</strong>
           <ul style={{ margin: "0.3rem 0 0 1rem", padding: 0 }}>
             {eco_tips.slice(0, 3).map((tip, i) => (
               <li key={i} style={{ marginBottom: "0.2rem" }}>
