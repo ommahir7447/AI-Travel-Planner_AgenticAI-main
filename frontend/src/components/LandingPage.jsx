@@ -18,6 +18,8 @@ import jaipurPhoto from "../assets/landing/jaipur.webp";
 import goaPhoto from "../assets/landing/goa.webp";
 import varanasiPhoto from "../assets/landing/varanasi.webp";
 import keralaPhoto from "../assets/landing/kerala.webp";
+import StateExplorer from "./StateExplorer";
+import { STATE_PHOTO_CREDITS } from "../data/statePlaces";
 
 const DESTINATIONS = [
   { name: "Jaipur", formValue: "Jaipur, Rajasthan", region: "Rajasthan", tag: "Pink City forts & bazaars", photo: jaipurPhoto, alt: "Hawa Mahal's pink sandstone facade in Jaipur" },
@@ -173,6 +175,9 @@ export default function LandingPage({ onStart, onPickDestination, onHowItWorks }
         </div>
       </section>
 
+      {/* ── State by state ───────────────────────────────── */}
+      <StateExplorer onPickDestination={onPickDestination} />
+
       {/* ── How it comes together ────────────────────────── */}
       <section className="lp-section">
         <div className="lp-section-head reveal">
@@ -220,7 +225,7 @@ export default function LandingPage({ onStart, onPickDestination, onHowItWorks }
           <strong>WanderAgent</strong>
           <span>Travel, thoughtfully planned</span>
         </div>
-        <p className="lp-credits">
+        <div className="lp-credits">
           Photos from Wikimedia Commons:{" "}
           {PHOTO_CREDITS.map((c, i) => (
             <React.Fragment key={c.place}>
@@ -228,7 +233,18 @@ export default function LandingPage({ onStart, onPickDestination, onHowItWorks }
               {i < PHOTO_CREDITS.length - 1 ? " · " : "."}
             </React.Fragment>
           ))}
-        </p>
+          <details className="lp-credits-more">
+            <summary>Photo credits for the state-by-state places ({STATE_PHOTO_CREDITS.length})</summary>
+            <p>
+              {STATE_PHOTO_CREDITS.map((c, i) => (
+                <React.Fragment key={c.url}>
+                  <a href={c.url} target="_blank" rel="noopener noreferrer">{c.place}</a> by {c.author} ({c.license})
+                  {i < STATE_PHOTO_CREDITS.length - 1 ? " · " : "."}
+                </React.Fragment>
+              ))}
+            </p>
+          </details>
+        </div>
       </footer>
     </div>
   );
