@@ -2,6 +2,21 @@ import math
 from typing import Dict, Any, Optional, List
 from providers.transit_provider import mode_key
 
+# Daily rates (INR) per travel style. The revision loop blends two neighbouring
+# tiers with these, so a plan slightly over budget is trimmed instead of dropped a whole tier.
+STYLE_RATES: Dict[str, Dict[str, int]] = {
+    "Budget": {"stay_per_night": 1300, "food_per_adult_day": 650, "local_transit_per_day": 400, "activities_per_adult_day": 350},
+    "Moderate": {"stay_per_night": 3200, "food_per_adult_day": 1350, "local_transit_per_day": 850, "activities_per_adult_day": 950},
+    "Luxury": {"stay_per_night": 8500, "food_per_adult_day": 2800, "local_transit_per_day": 2000, "activities_per_adult_day": 2200},
+}
+
+
+def blend_style_rates(lower_style: str, upper_style: str, fraction: float) -> Dict[str, int]:
+    """Rates `fraction` of the way from lower_style up to upper_style, rounded DOWN to the nearest 50."""
+    fraction = max(0.0, min(1.0, fraction))
+    lo, hi = STYLE_RATES[lower_style.title()], STYLE_RATES[upper_style.title()]
+    return {k: int((lo[k] + (hi[k] - lo[k]) * fraction) // 50 * 50) for k in lo}
+
 def estimate_trip_expenses(
     destination: str,
     duration_days: int,
@@ -14,11 +29,13 @@ def estimate_trip_expenses(
     children: int = 0,
     seniors: int = 0,
     budget_inclusions: Optional[Dict[str, bool]] = None,
-    currency: str = "INR"
+    currency: str = "INR",
+    rate_override: Optional[Dict[str, int]] = None
 ) -> Dict[str, Any]:
     """
     Deterministically calculates realistic travel expenses based on real distances,
     traveler age demographics, and customizable budget inclusions.
+    rate_override (from blend_style_rates) replaces the travel style's daily rates.
     """
     duration_days = max(1, int(duration_days))
     travelers = max(1, int(travelers))
@@ -39,21 +56,13 @@ def estimate_trip_expenses(
 
     # Base daily rates according to travel style
     style_key = travel_style.title()
-    if style_key == "Budget":
-        stay_per_night = 1300
-        food_per_adult_day = 650
-        local_transit_per_day = 400
-        activities_per_adult_day = 350
-    elif style_key == "Luxury":
-        stay_per_night = 8500
-        food_per_adult_day = 2800
-        local_transit_per_day = 2000
-        activities_per_adult_day = 2200
-    else:  # Moderate
-        stay_per_night = 3200
-        food_per_adult_day = 1350
-        local_transit_per_day = 850
-        activities_per_adult_day = 950
+    if style_key not in STYLE_RATES:
+        style_key = "Moderate"
+    rates = rate_override or STYLE_RATES[style_key]
+    stay_per_night = rates["stay_per_night"]
+    food_per_adult_day = rates["food_per_adult_day"]
+    local_transit_per_day = rates["local_transit_per_day"]
+    activities_per_adult_day = rates["activities_per_adult_day"]
 
     # 1. Lodging expense
     total_stay = (nights * stay_per_night * rooms_needed) if inclusions.get("accommodation", True) else 0
@@ -113,7 +122,7 @@ def estimate_trip_expenses(
 
     # Assumptions breakdown
     assumptions: List[str] = [
-        f"Accommodation: {rooms_needed} room(s) for {nights} night(s) at {currency} {stay_per_night:,}/room/night ({style_key} tier).",
+        f"Accommodation: {rooms_needed} room(s) for {nights} night(s) at {currency} {stay_per_night:,}/room/night ({style_key} tier{', trimmed to fit budget' if rate_override else ''}).",
         f"Dining: Estimated for {travelers} traveler(s) ({adults} adult(s), {children} child(ren)) across {duration_days} days.",
         f"Local transit: Auto-rickshaws, shared taxis, or day rentals with group sharing optimization applied."
     ]

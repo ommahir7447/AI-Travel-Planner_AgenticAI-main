@@ -11,7 +11,7 @@ if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
 from config import Config
-from tools.budget_tools import estimate_trip_expenses, validate_budget_constraint
+from tools.budget_tools import estimate_trip_expenses, validate_budget_constraint, blend_style_rates, STYLE_RATES
 from tools.travel_tools import get_destination_insights
 from tools.safety_tools import get_safety_info
 from tools.packing_tools import generate_packing_list
@@ -72,6 +72,28 @@ class TravelAgentOrchestrator:
             except Exception as e:
                 print(f"[Warning] Failed to initialize Google GenAI SDK: {e}.")
                 self.has_api_key = False
+
+    @staticmethod
+    def _hotel_min_rate(hotel: Dict[str, Any]) -> Optional[float]:
+        """Lowest private-room nightly rate of a hotel, from price_per_night_raw or its price text."""
+        if isinstance(hotel.get("price_per_night_raw"), (int, float)):
+            return float(hotel["price_per_night_raw"])
+        text = str(hotel.get("price_per_night", ""))
+        main = text.split("(")[0]  # ignore "(Dorm ₹500, ...)" add-ons; the first figure is the room rate
+        nums = [float(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", main)]
+        return min(nums) if nums else None
+
+    @classmethod
+    def _hotels_matching_rate(cls, hotels: List[Dict[str, Any]], stay_rate: float, tolerance: float = 1.5) -> List[Dict[str, Any]]:
+        """Hotels priced within `tolerance` x the budgeted nightly rate, cheapest first; the cheapest one if none fit."""
+        priced = [(cls._hotel_min_rate(h), h) for h in hotels]
+        known = sorted([p for p in priced if p[0] is not None], key=lambda p: p[0])
+        fitting = [h for rate, h in known if rate <= stay_rate * tolerance]
+        if fitting:
+            return fitting
+        if known:
+            return [known[0][1]]
+        return hotels
 
     def plan_trip(self, user_request: Dict[str, Any]) -> Dict[str, Any]:
         """
@@ -173,26 +195,32 @@ class TravelAgentOrchestrator:
         # ----------------------------------------------------
         current_style = travel_style
         current_mode = transport_mode
+        current_rates: Optional[Dict[str, int]] = None
+
+        def _estimate(style: str, mode: str, rates: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+            return estimate_trip_expenses(
+                destination=dest_display,
+                duration_days=duration,
+                travelers=travelers,
+                travel_style=style,
+                intercity_transport_mode=mode,
+                include_intercity_transit=include_intercity,
+                transit_research=None if same_area else transit_info,
+                adults=adults,
+                children=children,
+                seniors=seniors,
+                budget_inclusions=budget_inclusions,
+                currency=currency,
+                rate_override=rates
+            )
+
         trace.append({
             "step": 3,
             "phase": "COST ESTIMATION (DETERMINISTIC TOOLS)",
             "action": f"Invoking tool 'estimate_trip_expenses' with mode='{current_mode}', style='{current_style}', transit_distance={road_km} km",
             "thought": f"Grounding budget: calculating stay for {duration} days ({duration-1} nights), meals for {travelers} traveler(s), local transit, and intercity transit based on distance."
         })
-        expenses = estimate_trip_expenses(
-            destination=dest_display,
-            duration_days=duration,
-            travelers=travelers,
-            travel_style=current_style,
-            intercity_transport_mode=current_mode,
-            include_intercity_transit=include_intercity,
-            transit_research=None if same_area else transit_info,
-            adults=adults,
-            children=children,
-            seniors=seniors,
-            budget_inclusions=budget_inclusions,
-            currency=currency
-        )
+        expenses = _estimate(current_style, current_mode)
         total_estimated = expenses["total_estimated_cost"]
         trace[-1]["result"] = f"Initial estimated trip cost is {currency} {total_estimated:,} (Stay: {currency} {expenses['breakdown']['stay']:,}, Food: {currency} {expenses['breakdown']['food']:,}, Local Transit: {currency} {expenses['breakdown']['local_transport']:,}, Intercity: {currency} {expenses['breakdown']['intercity_transport']:,})."
 
@@ -221,17 +249,40 @@ class TravelAgentOrchestrator:
         was_revised = False
         MAX_REVISIONS = 5
         revision_round = 0
+        lower_tier = {"Luxury": "Moderate", "Moderate": "Budget"}
+        trim_floor_style = None  # full tier to fall back to if a trimmed plan still misses
+
+        def _style_lever(style_now: str):
+            """Lower the style just enough: trim toward the next tier if that tier fits, else drop to it."""
+            lower = lower_tier[style_now]
+            lower_total = _estimate(lower, current_mode)["total_estimated_cost"]
+            if lower_total <= budget < total_estimated:
+                fraction = (budget - lower_total) / (total_estimated - lower_total)
+                rates = blend_style_rates(lower, style_now, fraction)
+                if rates == STYLE_RATES[lower]:
+                    return lower, None, None, f"downgrading travel style {style_now} -> {lower}"
+                label = style_now if fraction >= 0.5 else lower
+                msg = (f"trimming {style_now} rates {round((1 - fraction) * 100)}% of the way toward {lower} "
+                       f"(stay {currency} {rates['stay_per_night']:,}/night, food {currency} {rates['food_per_adult_day']:,}/person/day)")
+                return label, rates, lower, msg
+            return lower, None, None, f"downgrading travel style {style_now} -> {lower}"
+
         while not val["is_valid"] and revision_round < MAX_REVISIONS:
             style_now = current_style.title()
-            if style_now == "Luxury":
-                current_style = "Moderate"
-                adjustment = "downgrading travel style Luxury -> Moderate"
+            if style_now not in STYLE_RATES:
+                style_now = "Moderate"
+            trimmed = current_rates is not None
+            if style_now == "Luxury" and not trimmed:
+                current_style, current_rates, trim_floor_style, adjustment = _style_lever(style_now)
             elif "flight" in current_mode.lower():
                 current_mode = "Train"
                 adjustment = "switching intercity transport Flight -> Train (3AC)"
-            elif style_now != "Budget":
-                current_style = "Budget"
-                adjustment = f"downgrading travel style {style_now} -> Budget"
+            elif style_now == "Moderate" and not trimmed:
+                current_style, current_rates, trim_floor_style, adjustment = _style_lever(style_now)
+            elif trimmed:
+                # Rounding left the trimmed plan just over: use the full cheaper tier.
+                current_style, current_rates = trim_floor_style, None
+                adjustment = f"downgrading travel style to {current_style}"
             else:
                 # Already at the cheapest configuration: stop and report honestly.
                 trace.append({
@@ -252,28 +303,23 @@ class TravelAgentOrchestrator:
                 "thought": f"Budget deficit is {currency} {val.get('excess_amount'):,}. Applying the next least-disruptive cost lever: {adjustment}."
             })
 
-            expenses = estimate_trip_expenses(
-                destination=dest_display,
-                duration_days=duration,
-                travelers=travelers,
-                travel_style=current_style,
-                intercity_transport_mode=current_mode,
-                include_intercity_transit=include_intercity,
-                transit_research=None if same_area else transit_info,
-                adults=adults,
-                children=children,
-                seniors=seniors,
-                budget_inclusions=budget_inclusions,
-                currency=currency
-            )
+            expenses = _estimate(current_style, current_mode, current_rates)
             total_estimated = expenses["total_estimated_cost"]
-            
+
             val = validate_budget_constraint(
                 estimated_total=total_estimated,
                 user_budget=budget,
                 currency=currency
             )
-            trace[-1]["result"] = f"New total is {currency} {total_estimated:,} ({current_style} style, {current_mode}). Validation: {val['status']} - {val['message']}"
+            style_label = f"{current_style} style{', trimmed' if current_rates else ''}"
+            trace[-1]["result"] = f"New total is {currency} {total_estimated:,} ({style_label}, {current_mode}). Validation: {val['status']} - {val['message']}"
+
+        # Keep only hotels whose nightly rate fits the stay rate the budget was built on,
+        # so the plan never recommends a ₹10,000 haveli on a ₹1,300/night budget.
+        if expenses["breakdown"]["stay"] > 0:
+            research["hotels"] = self._hotels_matching_rate(
+                research.get("hotels", []), expenses["rates_basis"]["stay_per_night"]
+            )
 
         # ----------------------------------------------------
         # Step 6: SYNTHESIS & ITINERARY GENERATION
