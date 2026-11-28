@@ -1,3 +1,4 @@
+import time
 import requests
 import urllib.parse
 from typing import Dict, Any, List, Optional
@@ -52,8 +53,46 @@ class OSMPlacesProvider(BaseTravelProvider):
         except Exception as e:
             print(f"[OSMPlacesProvider] Attraction search error for '{city}': {e}")
 
+        # Free text ("tourist attraction in X") finds little for smaller towns, so also search by
+        # category inside a box around the destination and keep only named places.
+        if len(attractions) < 3:
+            seen = {a["name"].lower() for a in attractions}
+            for place in self._nearby_by_category(lat, lon, radius_km):
+                if place["name"].lower() not in seen:
+                    seen.add(place["name"].lower())
+                    query_enc = urllib.parse.quote(f"{place['name']}, {city}, India")
+                    attractions.append({
+                        **place,
+                        "map_url": f"https://www.google.com/maps/search/?api=1&query={query_enc}",
+                        "cost_tier": "Free" if place["kind"] in ("lake", "garden", "viewpoint", "dam") else "Budget",
+                        "why_visit": f"Notable {place['kind']} near {city}, listed on OpenStreetMap.",
+                    })
+            attractions = attractions[:10]
+
         self._cache[cache_key] = attractions
         return attractions
+
+    def _nearby_by_category(self, lat: float, lon: float, radius_km: float) -> List[Dict[str, Any]]:
+        """Named sights within ~radius_km, found with bounded Nominatim category searches."""
+        d = radius_km / 111.0
+        viewbox = f"{lon - d},{lat + d},{lon + d},{lat - d}"
+        found: List[Dict[str, Any]] = []
+        for kind in ("attraction", "museum", "viewpoint", "monument", "dam", "lake", "temple", "garden"):
+            try:
+                res = requests.get(self.nominatim_url, params={
+                    "q": kind, "format": "jsonv2", "limit": 6, "bounded": 1, "viewbox": viewbox,
+                }, headers=self.headers, timeout=self.timeout)
+                time.sleep(1.0)  # Nominatim usage policy: at most one request per second
+                if res.status_code != 200:
+                    continue
+                for item in res.json():
+                    name = (item.get("name") or "").strip()
+                    if len(name) > 3:
+                        found.append({"name": name, "kind": kind, "address": item.get("display_name", ""),
+                                      "lat": float(item["lat"]), "lon": float(item["lon"])})
+            except Exception as e:
+                print(f"[OSMPlacesProvider] Nearby '{kind}' search failed: {e}")
+        return found
 
     def search_restaurants(self, city: str, lat: float, lon: float) -> List[Dict[str, Any]]:
         """

@@ -1,3 +1,4 @@
+import urllib.parse
 from typing import Dict, Any, List, Optional
 from .geocoding_provider import GeocodingProvider
 from .routing_provider import RoutingProvider
@@ -32,7 +33,8 @@ class ProviderManager:
         travel_style: str = "Moderate",
         travelers: int = 2,
         currency: str = "INR",
-        transport_mode: str = ""
+        transport_mode: str = "",
+        focus_place: str = ""
     ) -> Dict[str, Any]:
         """
         Executes end-to-end research for an Indian journey.
@@ -118,6 +120,12 @@ class ProviderManager:
             local_transport_advice = f"Autorickshaws, local city buses, and app-based cabs operate across {clean_dest}."
             best_season = "October to March"
 
+        # If the traveller named a landmark ("Statue of Unity, Kevadiya"), make sure the trip is
+        # built around it: put it first in the attraction list.
+        landmark = self._focus_landmark(focus_place, clean_dest)
+        if landmark and not any(landmark["name"].lower() in a.get("name", "").lower() for a in attractions):
+            attractions = [landmark] + list(attractions)
+
         return {
             "destination": clean_dest,
             "origin": clean_origin,
@@ -132,4 +140,24 @@ class ProviderManager:
             "must_try_foods": must_try_foods,
             "local_transport_advice": local_transport_advice,
             "best_season": best_season
+        }
+
+    def _focus_landmark(self, focus_place: str, dest_city: str) -> Optional[Dict[str, Any]]:
+        """The landmark the traveller typed, when it differs from the resolved town."""
+        first = (focus_place or "").split(",")[0].strip()
+        if not first or first.lower() in dest_city.lower() or dest_city.lower() in first.lower():
+            return None
+        geo = self.geocoding.geocode(focus_place)  # already cached by the orchestrator's lookup
+        if not geo:
+            return None
+        name = (geo.get("display_name") or first).split(",")[0].strip() or first.title()
+        query = urllib.parse.quote(f"{name}, {dest_city}, India")
+        return {
+            "name": name,
+            "address": geo.get("display_name", f"{dest_city}, India"),
+            "lat": geo["lat"], "lon": geo["lon"],
+            "why_visit": f"The landmark you chose for this trip: {name}.",
+            "visit_duration": "3 hours",
+            "cost_tier": "Budget",
+            "map_url": f"https://www.google.com/maps/search/?api=1&query={query}",
         }

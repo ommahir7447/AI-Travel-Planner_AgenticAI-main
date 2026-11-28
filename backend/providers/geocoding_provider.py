@@ -1,3 +1,4 @@
+import time
 import requests
 from typing import Dict, Any, Optional
 from .base_provider import BaseTravelProvider
@@ -28,42 +29,40 @@ class GeocodingProvider(BaseTravelProvider):
         if query_key in self._cache:
             return self._cache[query_key]
 
-        # Ensure Indian context
-        search_query = place_name.strip()
-        if "india" not in search_query.lower():
-            search_query += ", India"
+        # Tidy the text ("statue of unity , kevadiya" -> ["statue of unity", "kevadiya"]) and drop
+        # a trailing "India"; the search is restricted to India via countrycodes instead.
+        parts = [p.strip() for p in place_name.split(",") if p.strip() and p.strip().lower() != "india"]
+        # OSM often can't match "landmark, town" together (e.g. Kevadiya is now Ekta Nagar), so try
+        # the full text first, then each part on its own, most specific (the first one) first.
+        attempts = [", ".join(parts)] + (parts if len(parts) > 1 else [])
 
-        params = {
-            "q": search_query,
-            "format": "json",
-            "addressdetails": 1,
-            "limit": 1
-        }
-
-        try:
-            res = requests.get(self.base_url, params=params, headers=self.headers, timeout=self.timeout)
-            if res.status_code == 200:
-                data = res.json()
-                if data and len(data) > 0:
-                    item = data[0]
-                    addr = item.get("address", {})
-                    state = addr.get("state", "India")
-                    city = addr.get("city") or addr.get("town") or addr.get("village") or addr.get("county") or place_name.title()
-                    
-                    result = {
-                        "query": place_name,
-                        "display_name": item.get("display_name"),
-                        "city": city,
-                        "state": state,
-                        "lat": float(item["lat"]),
-                        "lon": float(item["lon"]),
-                        "boundingbox": item.get("boundingbox", []),
-                        "osm_id": item.get("osm_id")
-                    }
-                    self._cache[query_key] = result
-                    return result
-        except Exception as e:
-            print(f"[GeocodingProvider] Error geocoding '{place_name}': {e}")
+        for i, attempt in enumerate(attempts):
+            if not attempt:
+                continue
+            if i > 0:
+                time.sleep(1.0)  # Nominatim usage policy: at most one request per second
+            item = self._search(attempt)
+            if item:
+                addr = item.get("address", {})
+                state = addr.get("state", "India")
+                # For a landmark with no town in its address, prefer the town the user typed
+                # ("Kevadiya") over an administrative name like "Garudeshwar Taluka".
+                not_state = [p for p in parts if p.lower() != state.lower()]
+                user_town = not_state[-1].title() if not_state else None
+                city = (addr.get("city") or addr.get("town") or addr.get("village") or user_town
+                        or addr.get("county") or addr.get("state_district") or parts[-1].title())
+                result = {
+                    "query": place_name,
+                    "display_name": item.get("display_name"),
+                    "city": city,
+                    "state": state,
+                    "lat": float(item["lat"]),
+                    "lon": float(item["lon"]),
+                    "boundingbox": item.get("boundingbox", []),
+                    "osm_id": item.get("osm_id")
+                }
+                self._cache[query_key] = result
+                return result
 
         # Fallback coordinates for major Indian hubs in case of temporary network glitch
         known_hubs = {
@@ -83,4 +82,16 @@ class GeocodingProvider(BaseTravelProvider):
                 v["query"] = place_name
                 return v
 
+        return None
+
+    def _search(self, text: str) -> Optional[Dict[str, Any]]:
+        """One Nominatim lookup restricted to India; returns the best match or None."""
+        params = {"q": text, "format": "json", "addressdetails": 1, "limit": 1, "countrycodes": "in"}
+        try:
+            res = requests.get(self.base_url, params=params, headers=self.headers, timeout=self.timeout)
+            if res.status_code == 200:
+                data = res.json()
+                return data[0] if data else None
+        except Exception as e:
+            print(f"[GeocodingProvider] Error geocoding '{text}': {e}")
         return None

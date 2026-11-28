@@ -178,7 +178,8 @@ class TravelAgentOrchestrator:
             travel_style=travel_style,
             travelers=travelers,
             currency=currency,
-            transport_mode=transport_mode
+            transport_mode=transport_mode,
+            focus_place=destination
         )
         weather_info = research.get("weather", {})
         transit_info = research.get("transit_options", {})
@@ -593,8 +594,10 @@ Ensure all {duration} days are completely populated in the itinerary array.
 """
         # Reuse an earlier Gemini answer for the exact same trip: saves free-tier quota
         # (20 requests/day per model) and makes repeated demo runs instant.
+        # Include the researched places, so better research data never gets an old itinerary back.
         cache_key = json.dumps([destination, origin, duration, travelers, travel_style, transport_mode,
-                                food_preference, expenses["total_estimated_cost"]], ensure_ascii=False)
+                                food_preference, expenses["total_estimated_cost"],
+                                real_attractions, real_hotels], ensure_ascii=False)
         cached = _GEMINI_CACHE.get(cache_key)
         if cached:
             print("[Orchestrator] Reusing cached Gemini itinerary for this exact trip")
