@@ -15,7 +15,7 @@ const FILTERS = [
   { id: "hidden", label: "Hidden gems", icon: Gem },
 ];
 
-export default function StateExplorer({ onPickDestination, defaultState = "Rajasthan" }) {
+export default function StateExplorer({ onPickDestination, onExploreGems, defaultState = "Rajasthan" }) {
   const [stateName, setStateName] = useState(defaultState);
   const [filter, setFilter] = useState("all");
   const chipsRef = useRef(null);
@@ -128,6 +128,17 @@ export default function StateExplorer({ onPickDestination, defaultState = "Rajas
           </a>
         ))}
       </div>
+
+      {onExploreGems && (
+        <div className="lp-gems-more">
+          <button type="button" className="lp-filter" onClick={() => onExploreGems(current.state)}>
+            <Gem size={14} /> See every hidden gem in {current.state} <ArrowRight size={14} />
+          </button>
+          <button type="button" className="lp-filter" onClick={() => onExploreGems("")}>
+            Browse all of India
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -8,13 +8,16 @@ import ChatAssistant from "./components/ChatAssistant";
 import RealtimeProblemSolver from "./components/RealtimeProblemSolver";
 import UniquenessInspector from "./components/UniquenessInspector";
 import LandingPage from "./components/LandingPage";
+import TripMode from "./components/TripMode";
+import HiddenGemsPage from "./components/HiddenGemsPage";
+import NearbyGems from "./components/NearbyGems";
 import { checkBackendHealth, planTripWithAgent } from "./services/api";
 import { Loader2, AlertCircle } from "lucide-react";
 
 export default function App() {
   const getPageFromHash = () => {
     const route = window.location.hash.replace(/^#/, "");
-    return ["planner", "results"].includes(route) ? route : "home";
+    return ["planner", "results", "gems"].includes(route) ? route : "home";
   };
 
   const [currentPage, setCurrentPage] = useState(getPageFromHash);
@@ -26,6 +29,7 @@ export default function App() {
   const [isScrolled, setIsScrolled] = useState(false);
   // Destination chosen from a landing-page card; `key` re-creates the form so it starts pre-filled.
   const [pickedDestination, setPickedDestination] = useState({ name: null, key: 0 });
+  const [gemsState, setGemsState] = useState("");
 
   const navigateTo = (page, replace = false) => {
     setCurrentPage(page);
@@ -33,6 +37,16 @@ export default function App() {
     if (replace) window.history.replaceState(null, "", url);
     else window.history.pushState(null, "", url);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const pickDestination = (name) => {
+    setPickedDestination((prev) => ({ name, key: prev.key + 1 }));
+    navigateTo("planner");
+  };
+
+  const openGems = (state = "") => {
+    setGemsState(state);
+    navigateTo("gems");
   };
 
   const refreshBackendStatus = async () => {
@@ -103,6 +117,7 @@ export default function App() {
         currentPage={currentPage}
         onNavigate={navigateTo}
         onOpenUniqueness={() => setShowUniquenessModal(true)}
+        onOpenGems={() => openGems()}
         onRefreshStatus={refreshBackendStatus}
         isScrolled={isScrolled}
       />
@@ -111,11 +126,18 @@ export default function App() {
         {currentPage === "home" && (
           <LandingPage
             onStart={() => navigateTo("planner")}
-            onPickDestination={(name) => {
-              setPickedDestination((prev) => ({ name, key: prev.key + 1 }));
-              navigateTo("planner");
-            }}
+            onPickDestination={pickDestination}
+            onExploreGems={openGems}
             onHowItWorks={() => setShowUniquenessModal(true)}
+          />
+        )}
+
+        {currentPage === "gems" && (
+          <HiddenGemsPage
+            key={gemsState}
+            initialState={gemsState}
+            onPickDestination={pickDestination}
+            onBack={() => navigateTo("home")}
           />
         )}
 
@@ -169,6 +191,12 @@ export default function App() {
               wasRevised={tripPlan.was_revised_by_agent}
             />
 
+            {/* Trip Mode: proactive monitoring + nearby essentials */}
+            <TripMode
+              currentPlan={tripPlan}
+              onPlanUpdate={handlePlanUpdate}
+            />
+
             {/* Real-Time Problem Solving Engine */}
             <RealtimeProblemSolver
               currentPlan={tripPlan}
@@ -187,6 +215,13 @@ export default function App() {
                   budgetSummary={tripPlan.budget_summary}
                   currency={tripPlan.currency}
                   travelers={tripPlan.travelers}
+                />
+
+                <NearbyGems
+                  gems={tripPlan.nearby_hidden_gems}
+                  destination={tripPlan.destination}
+                  onPickDestination={pickDestination}
+                  onExploreAll={() => openGems()}
                 />
 
                 <ChatAssistant

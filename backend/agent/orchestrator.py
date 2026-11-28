@@ -17,6 +17,7 @@ from tools.safety_tools import get_safety_info
 from tools.packing_tools import generate_packing_list
 from tools.eco_tools import calculate_eco_score
 from tools.realtime_tools import solve_trip_disruption
+from tools.hidden_gems import gems_near
 from providers.provider_manager import ProviderManager
 from agent.prompts import SYSTEM_AGENT_PROMPT
 
@@ -188,7 +189,8 @@ class TravelAgentOrchestrator:
             include_intercity = False
             budget_inclusions["intercity_transit"] = False
             transport_mode = "Local only (same city)"
-        trace[-1]["result"] = f"Retrieved road distance: {road_km} km{' (same city: intercity transit excluded)' if same_area else ''}. Weather: {weather_info.get('current_temperature_c')}°C ({weather_info.get('condition')}). Found {len(research.get('attractions', []))} verified attractions, {len(research.get('hotels', []))} hotels, and {len(research.get('restaurants', []))} restaurants."
+        nearby_gems = gems_near(dest_geo["lat"], dest_geo["lon"], exclude_name=dest_display)
+        trace[-1]["result"] = f"Retrieved road distance: {road_km} km{' (same city: intercity transit excluded)' if same_area else ''}. Weather: {weather_info.get('current_temperature_c')}°C ({weather_info.get('condition')}). Found {len(research.get('attractions', []))} verified attractions, {len(research.get('hotels', []))} hotels, {len(research.get('restaurants', []))} restaurants and {len(nearby_gems)} underrated hidden gem(s) within reach."
 
         # ----------------------------------------------------
         # Step 3: DETERMINISTIC EXPENSE CALCULATION (ACTION)
@@ -437,6 +439,7 @@ class TravelAgentOrchestrator:
             "weather": weather_info,
             "transit_options": transit_info,
             "accommodations": research.get("hotels", []),
+            "nearby_hidden_gems": nearby_gems,
             "must_try_foods": research.get("must_try_foods", []),
             "itinerary": itinerary_data.get("itinerary", []),
             "budget_summary": self._budget_summary_for_display(

@@ -75,7 +75,7 @@ function useRevealOnScroll(rootRef) {
   }, [rootRef]);
 }
 
-export default function LandingPage({ onStart, onPickDestination, onHowItWorks }) {
+export default function LandingPage({ onStart, onPickDestination, onExploreGems, onHowItWorks }) {
   const rootRef = useRef(null);
   useRevealOnScroll(rootRef);
 
@@ -176,7 +176,7 @@ export default function LandingPage({ onStart, onPickDestination, onHowItWorks }
       </section>
 
       {/* ── State by state ───────────────────────────────── */}
-      <StateExplorer onPickDestination={onPickDestination} />
+      <StateExplorer onPickDestination={onPickDestination} onExploreGems={onExploreGems} />
 
       {/* ── How it comes together ────────────────────────── */}
       <section className="lp-section">

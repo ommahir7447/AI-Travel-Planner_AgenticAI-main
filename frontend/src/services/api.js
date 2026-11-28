@@ -149,3 +149,47 @@ export async function getUniquenessReport() {
     throw handleApiError(err, "Failed to fetch uniqueness report");
   }
 }
+
+export async function scanTripMode(currentPlan, simulate = null) {
+  try {
+    const res = await fetch(`${activeApiBase}/trip-mode/scan`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ current_plan: currentPlan, ...(simulate ? { simulate } : {}) }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.status !== "success") throw new Error(data.message || "Trip Mode scan failed");
+    return data;
+  } catch (err) {
+    throw handleApiError(err, "Trip Mode scan failed");
+  }
+}
+
+export async function getNearbyEssentials({ lat, lon, destination }) {
+  const params = new URLSearchParams();
+  if (lat != null && lon != null) {
+    params.set("lat", lat);
+    params.set("lon", lon);
+  } else if (destination) {
+    params.set("destination", destination);
+  }
+  try {
+    const res = await fetch(`${activeApiBase}/nearby-essentials?${params}`);
+    const data = await res.json();
+    if (!res.ok || data.status !== "success") throw new Error(data.message || "Could not find nearby essentials");
+    return data;
+  } catch (err) {
+    throw handleApiError(err, "Could not find nearby essentials");
+  }
+}
+
+export async function getHiddenGems() {
+  try {
+    const res = await fetch(`${activeApiBase}/hidden-gems`);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Could not load hidden gems");
+    return data;
+  } catch (err) {
+    throw handleApiError(err, "Could not load hidden gems");
+  }
+}

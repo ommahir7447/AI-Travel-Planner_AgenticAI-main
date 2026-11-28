@@ -6,6 +6,7 @@ from .weather_provider import WeatherProvider
 from .wikipedia_provider import WikipediaProvider
 from .osm_places_provider import OSMPlacesProvider
 from .hotel_provider import HotelProvider
+from .essentials_provider import EssentialsProvider
 from .india_destinations_kb import get_destination_knowledge, INDIA_RESEARCH_DATABASE
 
 class ProviderManager:
@@ -19,6 +20,7 @@ class ProviderManager:
         self.routing = RoutingProvider()
         self.transit = TransitProvider(routing_provider=self.routing)
         self.weather = WeatherProvider()
+        self.essentials = EssentialsProvider()
         self.wikipedia = WikipediaProvider()
         self.osm_places = OSMPlacesProvider()
         self.hotels = HotelProvider()

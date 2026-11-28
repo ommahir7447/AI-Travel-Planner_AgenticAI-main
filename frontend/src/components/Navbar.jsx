@@ -1,7 +1,7 @@
 import React from "react";
-import { Compass, CircleHelp } from "lucide-react";
+import { Compass, CircleHelp, Gem } from "lucide-react";
 
-export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenUniqueness, onRefreshStatus, isScrolled }) {
+export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenUniqueness, onOpenGems, onRefreshStatus, isScrolled }) {
   const isOnline = backendStatus?.status === "healthy";
 
   return (
@@ -23,6 +23,12 @@ export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenU
           {currentPage !== "planner" && (
             <button type="button" className="nav-plan-button" onClick={() => onNavigate("planner")}>
               {currentPage === "results" ? "Plan another trip" : "Plan a trip"}
+            </button>
+          )}
+          {currentPage !== "gems" && (
+            <button type="button" onClick={onOpenGems} className="nav-feature-button">
+              <Gem size={15} />
+              <span>Hidden gems</span>
             </button>
           )}
           <button

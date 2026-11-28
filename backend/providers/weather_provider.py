@@ -1,3 +1,4 @@
+import time
 import requests
 from typing import Dict, Any, Optional
 from .base_provider import BaseTravelProvider
@@ -122,3 +123,52 @@ class WeatherProvider(BaseTravelProvider):
             tips.append("Carry an umbrella or light raincoat for outdoor sightseeing.")
 
         return " ".join(tips)
+
+    def get_hourly_outlook(self, lat: float, lon: float, days: int = 16) -> Dict[str, Any]:
+        """
+        Hour-by-hour forecast (temperature, rain chance, weather code) plus US AQI,
+        keyed by ISO hour "YYYY-MM-DDTHH:00" in Asia/Kolkata time. Used by Trip Mode.
+        Air quality covers ~5 days ahead; later hours simply have no AQI.
+        """
+        cache_key = f"hourly_{round(lat, 2)}_{round(lon, 2)}"
+        cached = self._cache.get(cache_key)
+        if cached and time.time() - cached["_fetched"] < 900:  # refresh every 15 minutes
+            return cached
+
+        hours: Dict[str, Dict[str, Any]] = {}
+        sources = []
+        try:
+            res = requests.get(self.base_url, params={
+                "latitude": round(lat, 4), "longitude": round(lon, 4),
+                "hourly": "temperature_2m,precipitation_probability,weather_code",
+                "timezone": "Asia/Kolkata", "forecast_days": days,
+            }, headers=self.headers, timeout=self.timeout)
+            if res.status_code == 200:
+                h = res.json().get("hourly", {})
+                for i, t in enumerate(h.get("time", [])):
+                    hours[t] = {
+                        "temp_c": (h.get("temperature_2m") or [None])[i] if i < len(h.get("temperature_2m") or []) else None,
+                        "rain_pct": (h.get("precipitation_probability") or [None])[i] if i < len(h.get("precipitation_probability") or []) else None,
+                        "condition": self._interpret_weather_code((h.get("weather_code") or [0])[i] if i < len(h.get("weather_code") or []) else 0),
+                    }
+                sources.append("Open-Meteo hourly forecast")
+        except Exception as e:
+            print(f"[WeatherProvider] Hourly forecast error: {e}")
+
+        try:
+            res = requests.get("https://air-quality-api.open-meteo.com/v1/air-quality", params={
+                "latitude": round(lat, 4), "longitude": round(lon, 4),
+                "hourly": "us_aqi", "timezone": "Asia/Kolkata", "forecast_days": 5,
+            }, headers=self.headers, timeout=self.timeout)
+            if res.status_code == 200:
+                h = res.json().get("hourly", {})
+                for t, aqi in zip(h.get("time", []), h.get("us_aqi", [])):
+                    hours.setdefault(t, {})["aqi"] = aqi
+                sources.append("Open-Meteo air quality")
+        except Exception as e:
+            print(f"[WeatherProvider] Air quality error: {e}")
+
+        result = {"hours": hours, "sources": sources, "_fetched": time.time()}
+        if hours:
+            self._cache[cache_key] = result
+        return result

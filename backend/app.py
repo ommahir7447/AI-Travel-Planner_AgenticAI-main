@@ -7,6 +7,8 @@ from flask_cors import CORS
 from config import Config
 from agent.orchestrator import TravelAgentOrchestrator, LocationNotFoundError
 import traceback
+from tools.trip_monitor import scan_trip
+from tools.hidden_gems import list_gems, gems_near
 
 app = Flask(__name__)
 # Enable CORS for all routes so React can communicate seamlessly
@@ -202,6 +204,73 @@ def solve_problem():
             "status": "error",
             "message": f"Real-Time Problem Solver error: {str(e)}"
         }), 500
+
+@app.route("/api/trip-mode/scan", methods=["POST"])
+def trip_mode_scan():
+    """
+    Trip Mode: checks the itinerary's upcoming slots against the live hourly forecast
+    and air quality, and returns alerts with ready-to-apply fixes for /api/solve-problem.
+    Optional body field `simulate: {day, time}` previews a moment of the trip.
+    """
+    try:
+        data = request.get_json() or {}
+        plan = data.get("current_plan")
+        if not plan or not plan.get("itinerary"):
+            return jsonify({"status": "error", "message": "Missing 'current_plan' with an itinerary."}), 400
+        geo = orchestrator.pm.geocoding.geocode(plan.get("destination", ""))
+        if not geo:
+            return jsonify({"status": "error", "message": "Unable to locate the trip destination."}), 404
+        outlook = orchestrator.pm.weather.get_hourly_outlook(geo["lat"], geo["lon"])
+        result = scan_trip(plan, outlook, simulate=data.get("simulate"))
+        result["destination"] = {"name": plan.get("destination"), "lat": geo["lat"], "lon": geo["lon"]}
+        return jsonify(result), (400 if result.get("status") == "error" else 200)
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"status": "error", "message": f"Trip Mode scan failed: {str(e)}"}), 500
+
+@app.route("/api/nearby-essentials", methods=["GET"])
+def nearby_essentials():
+    """Nearest hospital, pharmacy, ATM, police, toilet and fuel around lat/lon (or a destination)."""
+    try:
+        lat, lon = request.args.get("lat", type=float), request.args.get("lon", type=float)
+        if lat is None or lon is None:
+            destination = request.args.get("destination", "").strip()
+            geo = orchestrator.pm.geocoding.geocode(destination) if destination else None
+            if not geo:
+                return jsonify({"status": "error", "message": "Provide lat/lon or a destination."}), 400
+            lat, lon = geo["lat"], geo["lon"]
+        if not (6 <= lat <= 38 and 68 <= lon <= 98):
+            return jsonify({"status": "error", "message": "Location must be within India."}), 400
+        types = [t for t in request.args.get("types", "").split(",") if t] or None
+        radius = min(max(request.args.get("radius_m", 3000, type=int), 500), 10000)
+        result = orchestrator.pm.essentials.find_nearby(lat, lon, types=types, radius_m=radius)
+        return jsonify({k: v for k, v in result.items() if not k.startswith("_")}), 200
+    except Exception as e:
+        traceback.print_exc()
+        return jsonify({"status": "error", "message": f"Nearby essentials lookup failed: {str(e)}"}), 502
+
+@app.route("/api/hidden-gems", methods=["GET"])
+def hidden_gems():
+    """Curated underrated places across all states/UTs; filter by state, category or text."""
+    return jsonify({"status": "success", **list_gems(
+        state=request.args.get("state", ""),
+        category=request.args.get("category", ""),
+        query=request.args.get("q", ""),
+    )}), 200
+
+@app.route("/api/hidden-gems/near", methods=["GET"])
+def hidden_gems_near():
+    """Hidden gems within reach of a destination or point."""
+    lat, lon = request.args.get("lat", type=float), request.args.get("lon", type=float)
+    destination = request.args.get("destination", "").strip()
+    if lat is None or lon is None:
+        geo = orchestrator.pm.geocoding.geocode(destination) if destination else None
+        if not geo:
+            return jsonify({"status": "error", "message": "Provide lat/lon or a destination."}), 400
+        lat, lon = geo["lat"], geo["lon"]
+    radius = min(max(request.args.get("radius_km", 150, type=float), 10), 500)
+    return jsonify({"status": "success", "gems": gems_near(lat, lon, radius_km=radius, limit=12,
+                                                           exclude_name=destination)}), 200
 
 @app.route("/api/uniqueness-report", methods=["GET"])
 def get_uniqueness_report():
