@@ -1,6 +1,6 @@
 import React from "react";
 import { Gem, MapPin, Car } from "lucide-react";
-import { categoryIcon } from "./gemCategories";
+import { categoryIcon, gemPhoto } from "./gemCategories";
 
 export default function NearbyGems({ gems, destination, onPickDestination, onExploreAll }) {
   if (!gems?.length) return null;
@@ -16,9 +16,20 @@ export default function NearbyGems({ gems, destination, onPickDestination, onExp
       <ul className="nearby-gems-list">
         {gems.map((g) => {
           const Icon = categoryIcon(g.category);
+          const photo = gemPhoto(g);
           return (
             <li key={g.id}>
-              <div className="nearby-gem-icon"><Icon size={15} /></div>
+              {photo ? (
+                <img
+                  className="nearby-gem-photo"
+                  src={photo.src}
+                  alt={`${g.name}, ${g.state}`}
+                  loading="lazy"
+                  title={photo.credit ? `Photo: ${photo.credit.author} (${photo.credit.license}), Wikimedia Commons` : undefined}
+                />
+              ) : (
+                <div className="nearby-gem-icon"><Icon size={15} /></div>
+              )}
               <div className="nearby-gem-copy">
                 <strong>{g.name}</strong>
                 <span className="nearby-gem-why">{g.why}</span>
@@ -27,6 +38,9 @@ export default function NearbyGems({ gems, destination, onPickDestination, onExp
                 </span>
                 <span className="nearby-gem-links">
                   {g.map_url && <a href={g.map_url} target="_blank" rel="noreferrer"><MapPin size={12} /> Map</a>}
+                  {photo?.credit && (
+                    <a href={photo.credit.url} target="_blank" rel="noopener noreferrer" className="nearby-gem-credit">Photo credit</a>
+                  )}
                   <button type="button" onClick={() => onPickDestination(g.plan_value)}>Plan a trip here</button>
                 </span>
               </div>

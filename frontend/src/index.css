@@ -2085,3 +2085,12 @@ button:disabled { color: var(--text-muted) !important; background: var(--surface
   .trip-mode-toggle { margin-left: 0; width: 100%; justify-content: center; }
   .trip-mode-meta { margin-left: 0; }
 }
+.gem-credit {
+  position: absolute; right: 8px; top: 8px; max-width: 70%; padding: 2px 7px; border-radius: 999px;
+  background: rgba(30,22,18,.55); color: #fffaf5; font: 500 .6rem var(--font-body); text-decoration: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gem-credit:hover { background: rgba(30,22,18,.78); }
+.gem-visual { height: 150px; }
+.nearby-gem-photo { flex: 0 0 64px; width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--surface-warm-tint); }
+.nearby-gem-credit { color: var(--text-muted) !important; }

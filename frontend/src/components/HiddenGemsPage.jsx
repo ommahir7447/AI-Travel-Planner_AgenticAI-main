@@ -10,9 +10,12 @@ export default function HiddenGemsPage({ initialState = "", onPickDestination, o
   const [state, setState] = useState(initialState);
   const [category, setCategory] = useState("");
 
-  useEffect(() => {
-    getHiddenGems().then(setData).catch((err) => setError(err.message));
-  }, []);
+  const load = () => {
+    setError(null);
+    getHiddenGems().then(setData).catch(() => setError("Couldn't load hidden gems. The planner service may still be starting."));
+  };
+
+  useEffect(load, []);
 
   const gems = useMemo(() => {
     if (!data) return [];
@@ -68,7 +71,12 @@ export default function HiddenGemsPage({ initialState = "", onPickDestination, o
         </div>
       </div>
 
-      {error && <div className="glass-card error-alert" role="alert"><div className="error-message">{error}</div></div>}
+      {error && (
+        <div className="glass-card error-alert" role="alert">
+          <div className="error-message">{error}</div>
+          <button type="button" className="weather-button" onClick={load}>Try again</button>
+        </div>
+      )}
       {!data && !error && <p className="gems-count">Loading hidden gems…</p>}
 
       {data && (
@@ -89,8 +97,14 @@ export default function HiddenGemsPage({ initialState = "", onPickDestination, o
                 return (
                   <article key={g.id} className="gem-card">
                     <div className="gem-visual">
-                      {photo ? <img src={photo} alt={`${g.name}, ${g.state}`} loading="lazy" /> : <Icon size={30} />}
+                      {photo ? <img src={photo.src} alt={`${g.name}, ${g.state}`} loading="lazy" /> : <Icon size={30} />}
                       <span className="gem-category"><Icon size={12} /> {g.category}</span>
+                      {photo?.credit && (
+                        <a className="gem-credit" href={photo.credit.url} target="_blank" rel="noopener noreferrer"
+                          title={`Photo: ${photo.credit.author} (${photo.credit.license}), Wikimedia Commons`}>
+                          © {photo.credit.author.length > 26 ? `${photo.credit.author.slice(0, 24)}…` : photo.credit.author} · {photo.credit.license}
+                        </a>
+                      )}
                     </div>
                     <div className="gem-body">
                       <span className="gem-region">{g.state} · {g.area}</span>
@@ -112,7 +126,7 @@ export default function HiddenGemsPage({ initialState = "", onPickDestination, o
             </div>
           )}
           <p className="gems-footnote">
-            <Gem size={12} /> Some border and island areas (Ladakh, Sikkim, Arunachal Pradesh, Nagaland, Lakshadweep, Andaman & Nicobar) need permits; check current rules and travel advisories before you go.
+            <Gem size={12} /> Photos are from Wikimedia Commons under the licence shown on each image; tap a credit to see the original. Some border and island areas (Ladakh, Sikkim, Arunachal Pradesh, Nagaland, Lakshadweep, Andaman & Nicobar) need permits; check current rules and travel advisories before you go.
           </p>
         </>
       )}
