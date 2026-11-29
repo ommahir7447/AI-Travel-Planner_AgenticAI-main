@@ -3,6 +3,7 @@ import sys
 import json
 import re
 import copy
+import math
 import urllib.parse
 from typing import Dict, Any, List, Optional
 
@@ -585,7 +586,24 @@ class TravelAgentOrchestrator:
         real_hotels = [h["name"] for h in research.get("hotels", [])]
         real_restaurants = [r["name"] for r in research.get("restaurants", [])]
         real_foods = [f["dish"] for f in research.get("must_try_foods", [])]
-        transit_dist = research.get("transit_options", {}).get("road_distance_km", 0)
+        transit_dist = (research.get("transit_options") or {}).get("road_distance_km", 0)
+
+        # Geography hints so the model keeps nearby places on one day and day trips whole.
+        hints: List[str] = []
+        groups: Dict[str, List[str]] = {}
+        for a in research.get("attractions", []):
+            if a.get("day_group"):
+                groups.setdefault(a["day_group"], []).append(a["name"])
+        for names in groups.values():
+            if len(names) > 1:
+                hints.append(f"- Same day (close together): {', '.join(names)}")
+        full_days = [a["name"] for a in research.get("attractions", []) if self._is_full_day(a)]
+        if full_days:
+            hints.append(f"- Needs a whole day each (long drive): {', '.join(full_days)}")
+        evenings = [a["name"] for a in research.get("attractions", []) if a.get("preferred_slot") == "evening"]
+        if evenings:
+            hints.append(f"- Best in the evening / at sunset: {', '.join(evenings)}")
+        geo_hints = ("\nGEOGRAPHY (follow these when ordering the days):\n" + "\n".join(hints)) if hints else ""
 
         prompt = f"""
 You are the Research-Based AI Travel Agent for India.
@@ -601,7 +619,7 @@ YOU MUST STRICTLY USE THE REAL DATA RETRIEVED BY OUR SENSING TOOLS:
 - Intercity Mode: {transport_mode}
 - User Travel Style: {travel_style}
 - Dietary Preference: {food_preference}
-- Validated Estimated Cost: {expenses['total_estimated_cost']} INR
+- Validated Estimated Cost: {expenses['total_estimated_cost']} INR{geo_hints}
 
 Return ONLY valid JSON matching this schema:
 {{
@@ -657,6 +675,10 @@ Return ONLY valid JSON matching this schema:
   ]
 }}
 Ensure all {duration} days are completely populated in the itinerary array.
+VARIETY RULES: Never put the same attraction in two slots of the same day, and do not repeat an attraction
+on another day while unused attractions remain. Give every day a different title. Use different restaurants
+for breakfast, lunch and dinner when the list allows. If you run out of listed attractions, use honest
+free-time blocks (rest, local market walk, food trail) instead of repeating places.
 """
         # Reuse an earlier Gemini answer for the exact same trip: saves free-tier quota
         # (20 requests/day per model) and makes repeated demo runs instant.
@@ -697,6 +719,60 @@ Ensure all {duration} days are completely populated in the itinerary array.
 
         return {}
 
+    @staticmethod
+    def _is_full_day(place: Dict[str, Any]) -> bool:
+        return bool(place.get("full_day")) or place.get("trip_type") in ("Day trip", "Overnight detour")
+
+    @classmethod
+    def _group_places_into_days(cls, attractions: List[Dict[str, Any]], duration: int) -> List[List[Optional[Dict[str, Any]]]]:
+        """Places for [morning, afternoon, evening] of each day; None marks a free slot.
+        Each place is used once. Places sharing a `day_group` (nearby sights) go on the same day,
+        full-day trips get a day of their own, and `preferred_slot: evening` places (sunset spots)
+        go in the evening. Without groups, places are spread evenly across the days."""
+        days: List[List[Optional[Dict[str, Any]]]] = []
+        grouped = any(a.get("day_group") for a in attractions)
+
+        if grouped:
+            buckets: List[List[Dict[str, Any]]] = []
+            index: Dict[Any, int] = {}
+            for a in attractions:
+                key = a.get("day_group") or f"_solo_{a.get('name')}"
+                if key not in index:
+                    index[key] = len(buckets)
+                    buckets.append([])
+                buckets[index[key]].append(a)
+            buckets = [b[:3] for b in buckets]
+        else:
+            singles = [a for a in attractions if not cls._is_full_day(a)]
+            full = [[a] for a in attractions if cls._is_full_day(a)]
+            # Leave whole days for day trips only when there are days to spare.
+            spare_days = max(0, duration - max(1, math.ceil(len(singles) / 3)))
+            full = full[:spare_days]
+            town_days = max(1, duration - len(full))
+            per_day = min(3, max(1, math.ceil(len(singles) / town_days))) if singles else 0
+            buckets = [singles[i:i + per_day] for i in range(0, len(singles), per_day)][:town_days] if per_day else []
+            buckets += full
+
+        for bucket in buckets[:duration]:
+            slots: List[Optional[Dict[str, Any]]] = [None, None, None]
+            if len(bucket) == 1 and cls._is_full_day(bucket[0]):
+                slots[0] = bucket[0]
+                slots[1] = {**bucket[0], "name": f"{bucket[0]['name']} (continued)",
+                            "activity": "Continue exploring, then start the drive back.", "entrance_fee": "Included above"}
+            else:
+                evening = [p for p in bucket if p.get("preferred_slot") == "evening"]
+                rest = [p for p in bucket if p not in evening]
+                for p in evening[:1]:
+                    slots[2] = p
+                for p in rest + evening[1:]:
+                    free = [i for i in range(3) if slots[i] is None]
+                    if free:
+                        slots[free[0]] = p
+            days.append(slots)
+        while len(days) < duration:
+            days.append([None, None, None])
+        return days
+
     def _build_deterministic_itinerary(
         self,
         research: Dict[str, Any],
@@ -709,68 +785,97 @@ Ensure all {duration} days are completely populated in the itinerary array.
     ) -> Dict[str, Any]:
         """Constructs an itinerary grounded in the real retrieved research items."""
         dest = research.get("destination", "Destination")
+        dest_q = urllib.parse.quote(f"{dest}, India")
         attractions = research.get("attractions", [])
         restaurants = research.get("restaurants", [])
-        
-        # Cycle through retrieved attractions
+        foods = research.get("must_try_foods", [])
+
+        def _slot(place: Dict[str, Any], time: str, how: str, default_tier: str) -> Dict[str, Any]:
+            how_to_reach = place.get("how_to_reach") or how
+            if place.get("trip_type"):
+                how_to_reach = f"{place['trip_type']}: about {place.get('distance_km', '?')} km by road (~{place.get('drive_hours', '?')} h). Hire a cab for the day."
+            return {
+                "time": time,
+                "place_to_visit": place.get("name"),
+                "activity": place.get("activity") or place.get("why_visit"),
+                "ticket_cost": place.get("entrance_fee", "Free"),
+                "how_to_reach": how_to_reach,
+                "cost_tier": place.get("cost_tier", default_tier),
+                "map_url": place.get("map_url"),
+            }
+
+        # Each real place is used once. When the research found fewer places than there are
+        # slots, the gaps become distinct, honest free-time blocks instead of repeats.
+        food_names = [f.get("dish") for f in foods if f.get("dish")]
+        free_blocks = [
+            {"name": f"Local market & street food walk in {dest.split(',')[0]}",
+             "activity": "Browse the main bazaar for local crafts and snacks" + (f"; try {food_names[0]}" if food_names else "") + ".",
+             "entrance_fee": "Free", "cost_tier": "Free", "how_to_reach": "Auto-rickshaw from your hotel",
+             "map_url": f"https://www.google.com/maps/search/?api=1&query=market+{dest_q}"},
+            {"name": "Sunset viewpoint", "activity": "Ask your hotel for the nearest sunset spot and end the day there.",
+             "entrance_fee": "Free", "cost_tier": "Free", "how_to_reach": "Short auto or cab ride",
+             "map_url": f"https://www.google.com/maps/search/?api=1&query=viewpoint+{dest_q}"},
+            {"name": "Slow morning & rest", "activity": "Unhurried breakfast and rest to recover from travel; keep this time flexible.",
+             "entrance_fee": "Free", "cost_tier": "Free", "how_to_reach": "At your hotel"},
+            {"name": "Local food trail", "activity": "Taste regional dishes at small eateries" + (f": {', '.join(food_names[:3])}" if food_names else "") + ".",
+             "entrance_fee": "Free", "cost_tier": "Budget", "how_to_reach": "Walk or auto-rickshaw",
+             "map_url": f"https://www.google.com/maps/search/?api=1&query=local+food+{dest_q}"},
+            {"name": "Handicraft & souvenir shopping", "activity": "Pick up regional handicrafts directly from artisans or government emporiums.",
+             "entrance_fee": "Free", "cost_tier": "Budget", "how_to_reach": "Auto-rickshaw",
+             "map_url": f"https://www.google.com/maps/search/?api=1&query=handicrafts+{dest_q}"},
+        ]
+        day_slots = self._group_places_into_days(attractions, duration)
+
+        # Fill the empty slots with free-time blocks that suit the time of day.
+        free_by_slot = {
+            0: [free_blocks[2], free_blocks[4]],                  # morning: rest, shopping
+            1: [free_blocks[4], free_blocks[0], free_blocks[3]],  # afternoon: shopping, market, food trail
+            2: [free_blocks[1], free_blocks[0], free_blocks[3]],  # evening: sunset, market, food trail
+        }
+        used_free: Dict[str, int] = {}
+        for d in range(duration):
+            for s in range(3):
+                if day_slots[d][s] is None:
+                    options = free_by_slot[s]
+                    pick = min(options, key=lambda b: used_free.get(b["name"], 0))
+                    used_free[pick["name"]] = used_free.get(pick["name"], 0) + 1
+                    day_slots[d][s] = pick
+
+        meal_defaults = {
+            "breakfast": ("Breakfast at your hotel", "Local breakfast and chai", "₹150 - ₹300"),
+            "lunch": ("Local thali restaurant near your sightseeing", food_names[0] if food_names else "Regional thali", "₹250 - ₹450"),
+            "dinner": ("Dinner near your hotel", food_names[1] if len(food_names) > 1 else "Regional specialities", "₹300 - ₹600"),
+        }
+
         itinerary = []
         for d in range(1, duration + 1):
-            m_att = attractions[(d * 3 - 3) % len(attractions)] if attractions else {"name": f"{dest} Heritage Walk", "address": "City Center", "why_visit": "Explore historic landmarks", "entrance_fee": "Free"}
-            a_att = attractions[(d * 3 - 2) % len(attractions)] if len(attractions) > 1 else m_att
-            e_att = attractions[(d * 3 - 1) % len(attractions)] if len(attractions) > 2 else m_att
-            
-            bf_rest = restaurants[(d * 3 - 3) % len(restaurants)] if restaurants else {"name": "Local Heritage Cafe", "approx_price_per_person": "₹200", "signature_dishes": "Regional Breakfast & Chai"}
-            lunch_rest = restaurants[(d * 3 - 2) % len(restaurants)] if len(restaurants) > 1 else bf_rest
-            din_rest = restaurants[(d * 3 - 1) % len(restaurants)] if len(restaurants) > 2 else bf_rest
+            m_att, a_att, e_att = day_slots[d - 1]
+            title_places = []
+            for p in (m_att, a_att, e_att):
+                if p in attractions and p["name"] not in title_places:
+                    title_places.append(p["name"])
+            title = " & ".join(title_places[:2]) if title_places else f"At your own pace in {dest.split(',')[0]}"
+            # Different restaurant for each meal of the day (rotating across days); when fewer
+            # than three were found, the rest are honest defaults, never the same place twice a day.
+            meals = {}
+            for k, kind in enumerate(("breakfast", "lunch", "dinner")):
+                if k < len(restaurants):
+                    r = restaurants[((d - 1) * 3 + k) % len(restaurants)] if len(restaurants) >= 3 else restaurants[k]
+                    meals[kind] = {"restaurant": r.get("name"), "must_try": r.get("signature_dishes", meal_defaults[kind][1]),
+                                   "approx_cost": r.get("approx_price_per_person", meal_defaults[kind][2])}
+                else:
+                    name, dish, cost = meal_defaults[kind]
+                    meals[kind] = {"restaurant": name, "must_try": dish, "approx_cost": cost}
 
             itinerary.append({
                 "day": d,
-                "title": f"Day {d}: Exploring {m_att.get('name')}",
-                "morning": {
-                    "time": "09:00 AM - 12:30 PM",
-                    "place_to_visit": m_att.get("name"),
-                    "activity": m_att.get("why_visit"),
-                    "ticket_cost": m_att.get("entrance_fee", "Free"),
-                    "how_to_reach": "Auto-rickshaw or 10-min taxi from hotel",
-                    "cost_tier": m_att.get("cost_tier", "Budget"),
-                    "map_url": m_att.get("map_url")
-                },
-                "afternoon": {
-                    "time": "01:30 PM - 05:00 PM",
-                    "place_to_visit": a_att.get("name"),
-                    "activity": a_att.get("why_visit"),
-                    "ticket_cost": a_att.get("entrance_fee", "Free"),
-                    "how_to_reach": "Short walk or local transit",
-                    "cost_tier": a_att.get("cost_tier", "Budget"),
-                    "map_url": a_att.get("map_url")
-                },
-                "evening": {
-                    "time": "05:30 PM - 08:30 PM",
-                    "place_to_visit": e_att.get("name"),
-                    "activity": e_att.get("why_visit"),
-                    "ticket_cost": e_att.get("entrance_fee", "Free"),
-                    "how_to_reach": "Evening walk or lakeside auto",
-                    "cost_tier": e_att.get("cost_tier", "Free"),
-                    "map_url": e_att.get("map_url")
-                },
-                "meals": {
-                    "breakfast": {
-                        "restaurant": bf_rest.get("name"),
-                        "must_try": bf_rest.get("signature_dishes", "Local Breakfast"),
-                        "approx_cost": bf_rest.get("approx_price_per_person", "₹200")
-                    },
-                    "lunch": {
-                        "restaurant": lunch_rest.get("name"),
-                        "must_try": lunch_rest.get("signature_dishes", "Traditional Lunch Thali"),
-                        "approx_cost": lunch_rest.get("approx_price_per_person", "₹400")
-                    },
-                    "dinner": {
-                        "restaurant": din_rest.get("name"),
-                        "must_try": din_rest.get("signature_dishes", "Special Dinner Plate"),
-                        "approx_cost": din_rest.get("approx_price_per_person", "₹600")
-                    }
-                },
-                "insider_tip": "Visit monuments early morning to beat ticket queues. Hire licensed government guides at the palace gates."
+                "title": f"Day {d}: {title}",
+                "morning": _slot(m_att, "09:00 AM - 12:30 PM", "Auto-rickshaw or taxi from your hotel", "Budget"),
+                "afternoon": _slot(a_att, "01:30 PM - 05:00 PM", "Auto-rickshaw or local cab", "Budget"),
+                "evening": _slot(e_att, "05:30 PM - 08:30 PM", "Short auto or cab ride", "Free"),
+                "meals": meals,
+                "insider_tip": m_att.get("best_time") and f"{m_att['name']}: best time is {m_att['best_time']}."
+                               or "Start sightseeing early to avoid midday heat and queues.",
             })
 
         return {

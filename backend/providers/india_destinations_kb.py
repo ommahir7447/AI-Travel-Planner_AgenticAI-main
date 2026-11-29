@@ -424,12 +424,258 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
     }
 }
 
+# Kutch is a region, not a town: trips are based in Bhuj with day trips to the White Rann,
+# Kalo Dungar, craft villages, Dholavira and Mandvi. Fees and prices are approximate.
+INDIA_RESEARCH_DATABASE["kutch"] = {
+    "name": "Rann of Kutch, Gujarat",
+    "aliases": ["rann of kutch", "white rann", "dhordo", "bhuj"],
+    "state": "Gujarat",
+    "tagline": "The White Desert, craft villages and Harappan ruins",
+    "tier": "Region (base: Bhuj)",
+    "currency": "INR",
+    "best_season": "November to February (Rann Utsav season; full-moon nights on the White Rann). Avoid the monsoon, when the Rann floods.",
+    "transit_hub": {
+        "railway_station": "Bhuj Railway Station (BHUJ)",
+        "airport": "Bhuj Airport (BHJ)",
+        "bus_stand": "Bhuj GSRTC Bus Stand"
+    },
+    "local_transport": "Stay in Bhuj and hire a cab for the day (₹2,500-₹3,500/day) for the White Rann (~85 km), Kalo Dungar and the craft villages. Autos cover Bhuj town. A permit is needed for the White Rann (Bhirandiyara checkpost or online).",
+    "attractions": [
+        {
+            "name": "White Rann at Dhordo",
+            "address": "Dhordo, Kutch, Gujarat",
+            "why_visit": "Endless white salt desert; walk out from the Dhordo watchtower at sunset and stay for the moonrise.",
+            "visit_duration": "3 - 4 hours",
+            "entrance_fee": "Permit approx. ₹100/adult + vehicle fee (check current rate)",
+            "opening_hours": "Daytime until after sunset",
+            "best_time": "an hour before sunset; full-moon nights are best",
+            "map_url": _make_map_link("White Rann Dhordo", "Kutch"),
+            "cost_tier": "Budget"
+        },
+        {
+            "name": "Kalo Dungar (Black Hill)",
+            "address": "Khavda, Kutch, Gujarat",
+            "why_visit": "Highest point in Kutch with a panoramic view across the Rann, and the Dattatreya temple at the top.",
+            "visit_duration": "2 hours",
+            "entrance_fee": "Free",
+            "best_time": "late afternoon for clear views over the Rann",
+            "map_url": _make_map_link("Kalo Dungar", "Kutch"),
+            "cost_tier": "Free"
+        },
+        {
+            "name": "Aina Mahal, Bhuj",
+            "address": "Darbargadh, Bhuj, Kutch",
+            "why_visit": "18th-century palace with a mirror-lined hall, Venetian glass and Kutchi craftsmanship.",
+            "visit_duration": "1 hour",
+            "entrance_fee": "Approx. ₹20 - ₹50",
+            "opening_hours": "Morning to evening, closed one weekday (check locally)",
+            "map_url": _make_map_link("Aina Mahal", "Bhuj"),
+            "cost_tier": "Budget"
+        },
+        {
+            "name": "Prag Mahal, Bhuj",
+            "address": "Darbargadh, Bhuj, Kutch",
+            "why_visit": "19th-century Italian-Gothic palace next to Aina Mahal; climb the clock tower for views over Bhuj.",
+            "visit_duration": "1 hour",
+            "entrance_fee": "Approx. ₹30 - ₹50",
+            "map_url": _make_map_link("Prag Mahal", "Bhuj"),
+            "cost_tier": "Budget"
+        },
+        {
+            "name": "Kutch Museum, Bhuj",
+            "address": "Mahadev Gate, Bhuj, Kutch",
+            "why_visit": "Gujarat's oldest museum, with Kutchi textiles, coins, weapons and tribal artefacts.",
+            "visit_duration": "1 hour",
+            "entrance_fee": "Approx. ₹10 - ₹50",
+            "map_url": _make_map_link("Kutch Museum", "Bhuj"),
+            "cost_tier": "Budget"
+        },
+        {
+            "name": "Bhujodi Weaving Village",
+            "address": "Bhujodi, near Bhuj, Kutch",
+            "why_visit": "Watch Vankar weavers at their looms and buy shawls and textiles directly from the makers.",
+            "visit_duration": "1.5 - 2 hours",
+            "entrance_fee": "Free",
+            "map_url": _make_map_link("Bhujodi", "Kutch"),
+            "cost_tier": "Free"
+        },
+        {
+            "name": "Nirona Craft Village (Rogan Art)",
+            "address": "Nirona, Kutch, Gujarat",
+            "why_visit": "Home of Rogan painting, copper bell making and lacquer work, with artisans demonstrating in their homes.",
+            "visit_duration": "1.5 hours",
+            "entrance_fee": "Free",
+            "map_url": _make_map_link("Nirona village", "Kutch"),
+            "cost_tier": "Free"
+        },
+        {
+            "name": "Hodka Village",
+            "address": "Hodka, Banni, Kutch",
+            "why_visit": "Banni grassland village known for bhunga mud huts and fine Kutchi embroidery.",
+            "visit_duration": "1.5 hours",
+            "entrance_fee": "Free",
+            "map_url": _make_map_link("Hodka village", "Kutch"),
+            "cost_tier": "Free"
+        },
+        {
+            "name": "Dholavira Harappan Site",
+            "address": "Khadir Bet, Kutch, Gujarat",
+            "why_visit": "UNESCO World Heritage Harappan city with stone reservoirs and a museum; a long but rewarding day trip.",
+            "visit_duration": "Full day (about 4 hours' drive each way from Bhuj)",
+            "entrance_fee": "Approx. ₹40 (ASI ticket)",
+            "map_url": _make_map_link("Dholavira", "Kutch"),
+            "cost_tier": "Budget"
+        },
+        {
+            "name": "Mandvi Beach & Vijay Vilas Palace",
+            "address": "Mandvi, Kutch, Gujarat",
+            "why_visit": "Quiet beach, a 1920s royal summer palace, and the traditional wooden dhow shipbuilding yards.",
+            "visit_duration": "Half to full day (~60 km from Bhuj)",
+            "entrance_fee": "Palace approx. ₹50 - ₹100",
+            "map_url": _make_map_link("Vijay Vilas Palace", "Mandvi"),
+            "cost_tier": "Budget"
+        },
+        {
+            "name": "Lakhpat Fort",
+            "address": "Lakhpat, Kutch, Gujarat",
+            "why_visit": "Remote 18th-century fort town on the edge of the Rann, now nearly deserted, with a historic gurudwara.",
+            "visit_duration": "2 hours (~140 km from Bhuj)",
+            "entrance_fee": "Free",
+            "map_url": _make_map_link("Lakhpat Fort", "Kutch"),
+            "cost_tier": "Free"
+        }
+    ],
+    "hotels": [
+        {
+            "name": "Budget hotels in Bhuj (Station Road area)",
+            "type": "Budget hotel / guesthouse",
+            "neighborhood": "Bhuj town",
+            "distance_to_center": "Central Bhuj",
+            "price_per_night": "₹1,200 - ₹2,000 / night (approx.)",
+            "amenities": ["Easy cab hire for day trips", "Close to Aina Mahal & museums"],
+            "why_recommended": "Cheapest base for day trips; compare current options on Google Hotels.",
+            "booking_url": _make_hotel_booking_link("hotels", "Bhuj")
+        },
+        {
+            "name": "Shaam-e-Sarhad Village Resort, Hodka",
+            "type": "Community-run bhunga & tent stay",
+            "neighborhood": "Hodka, Banni",
+            "distance_to_center": "~65 km from Bhuj, near the White Rann",
+            "price_per_night": "₹3,000 - ₹5,500 / night (approx.)",
+            "amenities": ["Traditional bhunga huts", "Village meals", "Embroidery workshops"],
+            "why_recommended": "Stay with a Banni village community close to the White Rann.",
+            "booking_url": _make_hotel_booking_link("Shaam-e-Sarhad Village Resort", "Hodka")
+        },
+        {
+            "name": "Gateway to Rann Resort, Dhordo",
+            "type": "Bhunga-style resort",
+            "neighborhood": "Dhordo",
+            "distance_to_center": "Next to the White Rann",
+            "price_per_night": "₹4,000 - ₹6,500 / night (approx.)",
+            "amenities": ["Walk to the White Rann", "Restaurant", "Folk evenings in season"],
+            "why_recommended": "Closest stay to the White Rann for sunset and moonrise.",
+            "booking_url": _make_hotel_booking_link("Gateway to Rann Resort", "Dhordo")
+        },
+        {
+            "name": "Rann Utsav Tent City, Dhordo",
+            "type": "Seasonal luxury tent city (about Nov - Feb)",
+            "neighborhood": "Dhordo",
+            "distance_to_center": "At the White Rann",
+            "price_per_night": "₹8,000 - ₹16,000 / night (approx., packages with meals)",
+            "amenities": ["Meals included", "Cultural programmes", "Guided Rann excursions"],
+            "why_recommended": "The full Rann Utsav festival experience; book well ahead.",
+            "booking_url": _make_hotel_booking_link("Rann Utsav Tent City", "Dhordo")
+        }
+    ],
+    "restaurants": [
+        {
+            "name": "Kutchi thali dining halls, Bhuj",
+            "address": "Bhuj town centre",
+            "cuisine": "Gujarati & Kutchi thali",
+            "dietary": "Pure vegetarian",
+            "approx_price_per_person": "₹200 - ₹350",
+            "signature_dishes": "Unlimited thali with bajra rotla, Kutchi kadhi and khichdi",
+            "map_url": "https://www.google.com/maps/search/?api=1&query=gujarati+thali+Bhuj"
+        },
+        {
+            "name": "Dining at Shaam-e-Sarhad, Hodka",
+            "address": "Hodka, Banni, Kutch",
+            "cuisine": "Village-style Kutchi meals",
+            "dietary": "Vegetarian",
+            "approx_price_per_person": "₹300 - ₹500",
+            "signature_dishes": "Bajra rotla with white butter, kadhi and seasonal sabzi",
+            "map_url": _make_map_link("Shaam-e-Sarhad", "Hodka")
+        },
+        {
+            "name": "Dabeli stalls, Mandvi",
+            "address": "Mandvi market, Kutch",
+            "cuisine": "Street food",
+            "dietary": "Vegetarian",
+            "approx_price_per_person": "₹40 - ₹100",
+            "signature_dishes": "Kutchi dabeli in the town where it was invented",
+            "map_url": "https://www.google.com/maps/search/?api=1&query=dabeli+Mandvi+Kutch"
+        },
+        {
+            "name": "Restaurant at Gateway to Rann Resort, Dhordo",
+            "address": "Dhordo, Kutch",
+            "cuisine": "Gujarati & North Indian",
+            "dietary": "Vegetarian",
+            "approx_price_per_person": "₹350 - ₹600",
+            "signature_dishes": "Gujarati thali before sunset at the White Rann",
+            "map_url": _make_map_link("Gateway to Rann Resort", "Dhordo")
+        },
+        {
+            "name": "Street snacks around Vaniyawad, Bhuj",
+            "address": "Vaniyawad market, Bhuj",
+            "cuisine": "Snacks & sweets",
+            "dietary": "Vegetarian",
+            "approx_price_per_person": "₹50 - ₹150",
+            "signature_dishes": "Dabeli, pakwan and Bhuj's gulab pak sweet",
+            "map_url": "https://www.google.com/maps/search/?api=1&query=Vaniyawad+Bhuj"
+        }
+    ],
+    "must_try_foods": [
+        {"dish": "Kutchi Dabeli", "description": "Spiced potato in a bun with peanuts and pomegranate; it comes from Mandvi.", "recommended_spot": "Dabeli stalls in Mandvi or Bhuj"},
+        {"dish": "Bajra Rotla with Kadhi & White Butter", "description": "Millet flatbread with yoghurt curry, the everyday meal of Kutch.", "recommended_spot": "Thali halls in Bhuj or village stays in Banni"},
+        {"dish": "Gulab Pak", "description": "Rich milk-and-rose sweet that Bhuj is known for.", "recommended_spot": "Sweet shops in Bhuj"}
+    ]
+}
+
+
+# Day plan for Kutch: places that are close together share a day_group, in priority order
+# (the White Rann day first). The White Rann is a sunset spot; Dholavira and Mandvi are full days.
+_KUTCH_DAYS = [
+    ("Nirona Craft Village (Rogan Art)", "banni", None),
+    ("Hodka Village", "banni", None),
+    ("White Rann at Dhordo", "banni", "evening"),
+    ("Aina Mahal, Bhuj", "bhuj", None),
+    ("Prag Mahal, Bhuj", "bhuj", None),
+    ("Kutch Museum, Bhuj", "bhuj", None),
+    ("Kalo Dungar (Black Hill)", "khavda", None),
+    ("Bhujodi Weaving Village", "khavda", None),
+    ("Mandvi Beach & Vijay Vilas Palace", "mandvi", "full_day"),
+    ("Dholavira Harappan Site", "dholavira", "full_day"),
+    ("Lakhpat Fort", "lakhpat", "full_day"),
+]
+_by_name = {a["name"]: a for a in INDIA_RESEARCH_DATABASE["kutch"]["attractions"]}
+INDIA_RESEARCH_DATABASE["kutch"]["attractions"] = []
+for _name, _group, _hint in _KUTCH_DAYS:
+    _a = _by_name[_name]
+    _a["day_group"] = _group
+    if _hint == "evening":
+        _a["preferred_slot"] = "evening"
+    elif _hint == "full_day":
+        _a["full_day"] = True
+    INDIA_RESEARCH_DATABASE["kutch"]["attractions"].append(_a)
+
+
 def get_destination_knowledge(destination_query: str) -> Optional[Dict[str, Any]]:
     """
     Looks up destination research from verified knowledge base.
     """
     clean_q = destination_query.strip().lower()
     for key, data in INDIA_RESEARCH_DATABASE.items():
-        if key in clean_q or clean_q in key:
+        names = [key] + list(data.get("aliases", []))
+        if any(n in clean_q or clean_q in n for n in names):
             return data
     return None
