@@ -185,24 +185,7 @@ export default function App() {
               <p>Your itinerary, trip costs and travel details in one place.</p>
             </div>
 
-            {/* Show Agent ReAct Trace */}
-            <AgentTrace
-              trace={tripPlan.agent_trace}
-              wasRevised={tripPlan.was_revised_by_agent}
-            />
-
-            {/* Trip Mode: proactive monitoring + nearby essentials */}
-            <TripMode
-              currentPlan={tripPlan}
-              onPlanUpdate={handlePlanUpdate}
-            />
-
-            {/* Real-Time Problem Solving Engine */}
-            <RealtimeProblemSolver
-              currentPlan={tripPlan}
-              onPlanUpdate={handlePlanUpdate}
-            />
-
+            {/* 1. The itinerary first: what the traveller came for */}
             <div className="results-grid" style={{ marginTop: "2rem" }}>
               {/* Left Column: Itinerary Day-by-Day */}
               <div>
@@ -229,6 +212,27 @@ export default function App() {
                   onPlanUpdate={handlePlanUpdate}
                 />
               </div>
+            </div>
+
+            {/* 2. Extra features: Trip Mode monitoring + real-time problem solving */}
+            <div style={{ marginTop: "2rem" }}>
+              <TripMode
+                currentPlan={tripPlan}
+                onPlanUpdate={handlePlanUpdate}
+              />
+
+              <RealtimeProblemSolver
+                currentPlan={tripPlan}
+                onPlanUpdate={handlePlanUpdate}
+              />
+            </div>
+
+            {/* 3. Last: how the agent built this plan (ReAct trace) */}
+            <div style={{ marginTop: "2rem" }}>
+              <AgentTrace
+                trace={tripPlan.agent_trace}
+                wasRevised={tripPlan.was_revised_by_agent}
+              />
             </div>
           </section>
         )}
