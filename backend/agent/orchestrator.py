@@ -11,7 +11,10 @@ if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
 
 from config import Config
-from tools.budget_tools import estimate_trip_expenses, validate_budget_constraint, blend_style_rates, STYLE_RATES
+from tools.budget_tools import (
+    estimate_trip_expenses, validate_budget_constraint, blend_style_rates, rates_at_level,
+    style_for_level, STYLE_RATES, STYLE_ORDER, MAX_STYLE_LEVEL,
+)
 from tools.travel_tools import get_destination_insights
 from tools.safety_tools import get_safety_info
 from tools.packing_tools import generate_packing_list
@@ -86,10 +89,13 @@ class TravelAgentOrchestrator:
 
     @classmethod
     def _hotels_matching_rate(cls, hotels: List[Dict[str, Any]], stay_rate: float, tolerance: float = 1.5) -> List[Dict[str, Any]]:
-        """Hotels priced within `tolerance` x the budgeted nightly rate, cheapest first; the cheapest one if none fit."""
+        """Hotels priced within `tolerance` x the budgeted nightly rate, closest to that rate first
+        (so an upgraded plan leads with upgraded stays); the cheapest one if none fit."""
         priced = [(cls._hotel_min_rate(h), h) for h in hotels]
         known = sorted([p for p in priced if p[0] is not None], key=lambda p: p[0])
-        fitting = [h for rate, h in known if rate <= stay_rate * tolerance]
+        fitting = [h for rate, h in sorted(
+            (p for p in known if p[0] <= stay_rate * tolerance), key=lambda p: abs(p[0] - stay_rate)
+        )]
         if fitting:
             return fitting
         if known:
@@ -316,6 +322,59 @@ class TravelAgentOrchestrator:
             )
             style_label = f"{current_style} style{', trimmed' if current_rates else ''}"
             trace[-1]["result"] = f"New total is {currency} {total_estimated:,} ({style_label}, {current_mode}). Validation: {val['status']} - {val['message']}"
+
+        # Under-used budget: the plan is far cheaper than what the traveller set aside.
+        # Raise stay / dining / activity rates along Budget -> Moderate -> Luxury -> premium
+        # luxury until the total lands just under the budget, inside the ±10% target range.
+        if val.get("under_utilized"):
+            style_now = current_style.title() if current_style.title() in STYLE_ORDER else "Moderate"
+            start_level = float(STYLE_ORDER.index(style_now))
+
+            def _total_at(level: float) -> float:
+                return _estimate(style_for_level(level), current_mode, rates_at_level(level))["total_estimated_cost"]
+
+            lo, hi = start_level, MAX_STYLE_LEVEL
+            if _total_at(hi) <= budget:
+                lo = hi  # even the top premium rates fit: take them
+            else:
+                for _ in range(20):  # binary search for the highest level that still fits the budget
+                    mid = (lo + hi) / 2
+                    if _total_at(mid) <= budget:
+                        lo = mid
+                    else:
+                        hi = mid
+
+            if lo > start_level:
+                was_revised = True
+                revision_round += 1
+                new_rates = rates_at_level(lo)
+                new_style = style_for_level(lo)
+                is_full_tier = new_rates == STYLE_RATES[new_style]
+                target_label = new_style if is_full_tier else ("premium Luxury" if lo > 2 else f"{new_style}-level")
+                trace.append({
+                    "step": len(trace) + 1,
+                    "phase": "AUTONOMOUS REVISION LOOP",
+                    "action": (f"Revision {revision_round}: upgrading from {style_now} to "
+                               f"{target_label} rates "
+                               f"(stay {currency} {new_rates['stay_per_night']:,}/night, food {currency} {new_rates['food_per_adult_day']:,}/person/day), "
+                               "then re-invoking 'estimate_trip_expenses' and 'validate_budget_constraint'"),
+                    "thought": (f"The plan uses only {val.get('percent_of_budget')}% of the budget. "
+                                "The traveller set aside more, so spend it on better stays, dining and experiences instead of leaving it unused."),
+                })
+                current_style = new_style
+                current_rates = None if is_full_tier else new_rates
+                expenses = _estimate(current_style, current_mode, current_rates)
+                total_estimated = expenses["total_estimated_cost"]
+                val = validate_budget_constraint(estimated_total=total_estimated, user_budget=budget, currency=currency)
+                trace[-1]["result"] = f"New total is {currency} {total_estimated:,} ({current_style} style, {current_mode}). Validation: {val['status']} - {val['message']}"
+            if val.get("under_utilized"):
+                trace.append({
+                    "step": len(trace) + 1,
+                    "phase": "AUTONOMOUS REVISION LOOP",
+                    "action": "No further upgrade levers available (top premium Luxury rates already applied, or the upgradable costs are excluded from the budget)",
+                    "thought": f"The plan still uses only {val.get('percent_of_budget')}% of the budget. Reporting the unused amount honestly instead of inventing costs.",
+                    "result": "Returning the best available plan with the remaining budget shown as unused."
+                })
 
         # Keep only hotels whose nightly rate fits the stay rate the budget was built on,
         # so the plan never recommends a ₹10,000 haveli on a ₹1,300/night budget.

@@ -11,6 +11,34 @@ STYLE_RATES: Dict[str, Dict[str, int]] = {
 }
 
 
+# A plan is on target when its total lands within ±10% of the user's budget.
+BUDGET_TOLERANCE = 0.10
+
+STYLE_ORDER = ["Budget", "Moderate", "Luxury"]
+
+
+# Highest level the upgrade step may reach. Above 2 (Luxury) the rates keep climbing at the
+# Moderate -> Luxury step size: level 4 is about INR 19,000/night, i.e. heritage palace hotels.
+MAX_STYLE_LEVEL = 4.0
+
+
+def rates_at_level(level: float) -> Dict[str, int]:
+    """Rates on a continuous scale: 0 = Budget, 1 = Moderate, 2 = Luxury (blended in between),
+    above 2 = premium luxury, extrapolated from the Moderate -> Luxury step."""
+    level = max(0.0, min(MAX_STYLE_LEVEL, level))
+    if level <= 1.0:
+        return blend_style_rates("Budget", "Moderate", level)
+    if level <= 2.0:
+        return blend_style_rates("Moderate", "Luxury", level - 1.0)
+    mod, lux = STYLE_RATES["Moderate"], STYLE_RATES["Luxury"]
+    return {k: int((lux[k] + (lux[k] - mod[k]) * (level - 2.0)) // 50 * 50) for k in lux}
+
+
+def style_for_level(level: float) -> str:
+    """Nearest named travel style for a level on the rates_at_level scale."""
+    return STYLE_ORDER[min(2, int(round(level)))]
+
+
 def blend_style_rates(lower_style: str, upper_style: str, fraction: float) -> Dict[str, int]:
     """Rates `fraction` of the way from lower_style up to upper_style, rounded DOWN to the nearest 50."""
     fraction = max(0.0, min(1.0, fraction))
@@ -172,24 +200,55 @@ def validate_budget_constraint(
     currency: str = "INR"
 ) -> Dict[str, Any]:
     """
-    Evaluates whether estimated trip costs comply with the user's budget.
+    Evaluates the estimated trip cost against the user's budget.
+    A plan is on target when it lands within ±BUDGET_TOLERANCE of the budget
+    (e.g. 90,000-110,000 for a 1,00,000 budget). Above that band it must be cut;
+    below it the budget is under-used and the agent should upgrade the plan.
     """
     estimated_total = float(estimated_total)
     user_budget = float(user_budget)
     variance = user_budget - estimated_total
-    
-    is_valid = variance >= 0
-    
-    if is_valid:
-        surplus_pct = round((variance / user_budget) * 100, 1) if user_budget > 0 else 0
+    pct_of_budget = round((estimated_total / user_budget) * 100, 1) if user_budget > 0 else 100.0
+    lower_bound = user_budget * (1 - BUDGET_TOLERANCE)
+    upper_bound = user_budget * (1 + BUDGET_TOLERANCE)
+    band = f"{currency} {round(lower_bound):,} - {round(upper_bound):,}"
+    tol_pct = round(BUDGET_TOLERANCE * 100)
+    common = {
+        "variance": round(variance, 2),
+        "percent_of_budget": pct_of_budget,
+        "target_range": [round(lower_bound), round(upper_bound)],
+    }
+
+    if user_budget <= 0 or (lower_bound <= estimated_total <= upper_bound):
+        if variance >= 0:
+            message = (f"Plan uses {pct_of_budget}% of your budget, inside the ±{tol_pct}% target range ({band}). "
+                       f"Remaining: {currency} {round(variance, 2):,}.")
+        else:
+            message = (f"Plan is {currency} {round(-variance, 2):,} ({round(pct_of_budget - 100, 1)}%) over budget, "
+                       f"within the allowed ±{tol_pct}% margin ({band}).")
         return {
+            **common,
             "is_valid": True,
-            "status": "APPROVED",
-            "message": f"Trip plan fits within budget. Remaining surplus: {currency} {round(variance, 2):,} ({surplus_pct}%).",
-            "variance": round(variance, 2),
-            "surplus_amount": round(variance, 2),
+            "in_target_band": True,
+            "under_utilized": False,
+            "status": "APPROVED" if variance >= 0 else "APPROVED_WITHIN_MARGIN",
+            "message": message,
+            "surplus_amount": round(max(variance, 0), 2),
             "excess_amount": 0.0,
             "action_required": "None. Plan is financially feasible."
+        }
+    elif estimated_total < lower_bound:
+        return {
+            **common,
+            "is_valid": True,
+            "in_target_band": False,
+            "under_utilized": True,
+            "status": "UNDER_UTILIZED",
+            "message": (f"Plan uses only {pct_of_budget}% of your budget, below the ±{tol_pct}% target range ({band}). "
+                        f"{currency} {round(variance, 2):,} is unused."),
+            "surplus_amount": round(variance, 2),
+            "excess_amount": 0.0,
+            "action_required": "Agent should upgrade stay, dining and activities to make use of the budget."
         }
     else:
         excess = abs(variance)
@@ -209,10 +268,12 @@ def validate_budget_constraint(
             recommendations.append("Consider reducing trip duration by 1 day or adjusting the budget ceiling.")
             
         return {
+            **common,
             "is_valid": False,
+            "in_target_band": False,
+            "under_utilized": False,
             "status": "REJECTED_OVER_BUDGET",
-            "message": f"Estimated cost exceeds budget by {currency} {round(excess, 2):,} ({excess_pct}% over budget). Revision required.",
-            "variance": round(variance, 2),
+            "message": f"Estimated cost exceeds budget by {currency} {round(excess, 2):,} ({excess_pct}% over budget, beyond the ±{tol_pct}% margin of {band}). Revision required.",
             "excess_amount": round(excess, 2),
             "severity": severity,
             "action_required": "Agent must re-plan or adjust parameters to lower costs.",

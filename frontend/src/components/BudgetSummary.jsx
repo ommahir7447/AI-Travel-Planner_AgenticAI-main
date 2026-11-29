@@ -27,6 +27,9 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
   const percentUsed =
     user_budget > 0 ? Math.round((total_estimated / user_budget) * 100) : 100;
   const barWidth = Math.min(100, percentUsed);
+  // Plans aim for ±10% of the budget (e.g. 90,000-110,000 on 1,00,000).
+  const overBudget = variance < 0;
+  const underUsed = is_within_budget && percentUsed < 90;
 
   const categories = [
     { label: "Lodging / Stay", value: breakdown.stay, icon: Home, color: "#6366f1" },
@@ -79,11 +82,16 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
                 : `${percentUsed}% of budget utilized`}
             </span>
             <span>
-              {is_within_budget
-                ? `Surplus: +${variance?.toLocaleString()} ${currency}`
-                : `Over by ${Math.abs(variance)?.toLocaleString()} ${currency}`}
+              {overBudget
+                ? `Over by ${Math.abs(variance)?.toLocaleString()} ${currency}`
+                : `${underUsed ? "Unused" : "Surplus"}: +${variance?.toLocaleString()} ${currency}`}
             </span>
           </div>
+          {user_budget > 0 && (
+            <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.35rem" }}>
+              Target range (±10%): {Math.round(user_budget * 0.9).toLocaleString()} – {Math.round(user_budget * 1.1).toLocaleString()} {currency}
+            </div>
+          )}
         </div>
 
         {/* Status Message */}
