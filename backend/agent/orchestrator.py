@@ -613,7 +613,7 @@ CRITICAL: DO NOT USE PLACEHOLDER OR GENERIC TEXT LIKE "visit local attractions" 
 YOU MUST STRICTLY USE THE REAL DATA RETRIEVED BY OUR SENSING TOOLS:
 - Verified Attractions in {destination}: {', '.join(real_attractions)}
 - Verified Hotels: {', '.join(real_hotels)}
-- Verified Restaurants: {', '.join(real_restaurants)}
+- Verified Restaurants: {', '.join(real_restaurants) or 'none found on the map; describe meals generically (e.g. "Local thali place near <attraction>") instead of inventing restaurant names'}
 - Regional Specialties: {', '.join(real_foods)}
 - Road Distance between {origin} and {destination}: {transit_dist} km
 - Intercity Mode: {transport_mode}
@@ -787,7 +787,13 @@ free-time blocks (rest, local market walk, food trail) instead of repeating plac
         dest = research.get("destination", "Destination")
         dest_q = urllib.parse.quote(f"{dest}, India")
         attractions = research.get("attractions", [])
-        restaurants = research.get("restaurants", [])
+        # One entry per restaurant name: duplicates would put the same place at two meals.
+        restaurants, _seen_r = [], set()
+        for r in research.get("restaurants") or []:
+            key = (r.get("name") or "").strip().lower()
+            if key and key not in _seen_r:
+                _seen_r.add(key)
+                restaurants.append(r)
         foods = research.get("must_try_foods", [])
 
         def _slot(place: Dict[str, Any], time: str, how: str, default_tier: str) -> Dict[str, Any]:
@@ -855,12 +861,20 @@ free-time blocks (rest, local market walk, food trail) instead of repeating plac
                 if p in attractions and p["name"] not in title_places:
                     title_places.append(p["name"])
             title = " & ".join(title_places[:2]) if title_places else f"At your own pace in {dest.split(',')[0]}"
-            # Different restaurant for each meal of the day (rotating across days); when fewer
-            # than three were found, the rest are honest defaults, never the same place twice a day.
+            # Different restaurant for each meal of the day (rotating across days). With fewer
+            # than three, breakfast is at the hotel and the real ones alternate between lunch and
+            # dinner, so no place appears twice a day or at the same meal every day.
             meals = {}
+            n_r = len(restaurants)
             for k, kind in enumerate(("breakfast", "lunch", "dinner")):
-                if k < len(restaurants):
-                    r = restaurants[((d - 1) * 3 + k) % len(restaurants)] if len(restaurants) >= 3 else restaurants[k]
+                r = None
+                if n_r >= 3:
+                    r = restaurants[((d - 1) * 3 + k) % n_r]
+                elif n_r == 2 and k > 0:
+                    r = restaurants[(d - 1 + k) % 2]
+                elif n_r == 1 and k == 1 + (d - 1) % 2:
+                    r = restaurants[0]
+                if r:
                     meals[kind] = {"restaurant": r.get("name"), "must_try": r.get("signature_dishes", meal_defaults[kind][1]),
                                    "approx_cost": r.get("approx_price_per_person", meal_defaults[kind][2])}
                 else:

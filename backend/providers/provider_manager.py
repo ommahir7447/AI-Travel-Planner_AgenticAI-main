@@ -9,7 +9,6 @@ from .osm_places_provider import OSMPlacesProvider
 from .hotel_provider import HotelProvider
 from .essentials_provider import EssentialsProvider
 from .india_destinations_kb import get_destination_knowledge, INDIA_RESEARCH_DATABASE
-from tools.hidden_gems import gems_near
 
 class ProviderManager:
     """
@@ -95,6 +94,8 @@ class ProviderManager:
 
             # Real places from the curated hidden-gems catalogue within reach, as day trips.
             if len(osm_attractions) < 6:
+                # Imported here: tools imports providers, so a module-level import is circular.
+                from tools.hidden_gems import gems_near
                 seen = {a["name"].lower() for a in osm_attractions}
                 for gem in gems_near(dest_lat, dest_lon, radius_km=max(150, radius_km), limit=6, exclude_name=clean_dest):
                     if gem["name"].lower() in seen:
@@ -113,31 +114,12 @@ class ProviderManager:
                         "map_url": f"https://www.google.com/maps/search/?api=1&query={q}",
                     })
 
-            attractions = osm_attractions if osm_attractions else [
-                {
-                    "name": f"{clean_dest.split(',')[0]} Historic Heritage Walk & Old Town",
-                    "address": f"Central District, {clean_dest}",
-                    "why_visit": f"Historic architecture, vibrant markets, and local street culture in {clean_dest}.",
-                    "visit_duration": "2.5 hours",
-                    "entrance_fee": "Free",
-                    "opening_hours": "Open 24 hours",
-                    "best_time": "Morning hours",
-                    "cost_tier": "Free",
-                    "map_url": f"https://www.google.com/maps/search/?api=1&query={clean_dest}"
-                }
-            ]
+            # Only real places; with none found, the itinerary fills days with honest free time
+            # rather than an invented "heritage walk".
+            attractions = osm_attractions
             hotels = self.hotels.get_hotels(city=clean_dest.split(",")[0], travel_style=travel_style, travelers=travelers, currency=currency)
-            restaurants = osm_restaurants if osm_restaurants else [
-                {
-                    "name": f"Traditional Flavor Restaurant ({clean_dest.split(',')[0]})",
-                    "address": f"Market Road, {clean_dest}",
-                    "cuisine": "Authentic Regional Specialties",
-                    "dietary": "Vegetarian & Regional Choices",
-                    "approx_price_per_person": "₹300 - ₹500",
-                    "signature_dishes": "Regional Thali & Fresh Breads",
-                    "map_url": f"https://www.google.com/maps/search/?api=1&query=restaurants+in+{clean_dest}"
-                }
-            ]
+            # Only real, mapped restaurants; the itinerary uses honest generic meals for the rest.
+            restaurants = osm_restaurants or []
             must_try_foods = [
                 {"dish": f"Authentic Regional Thali of {state}", "description": "Traditional assortment of locally spiced lentils, breads, vegetables, and sweets.", "recommended_spot": "Local Heritage Market"}
             ]

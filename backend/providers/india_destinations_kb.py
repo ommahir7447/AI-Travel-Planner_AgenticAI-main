@@ -669,6 +669,44 @@ for _name, _group, _hint in _KUTCH_DAYS:
     INDIA_RESEARCH_DATABASE["kutch"]["attractions"].append(_a)
 
 
+# More Jaipur sights (it had only three, so longer trips were mostly free time),
+# grouped into days of nearby places. Fees are approximate.
+def _jaipur(name: str, why: str, fee: str, tier: str, maps: str, **extra: Any) -> Dict[str, Any]:
+    return {"name": name, "address": f"{maps}, Jaipur, Rajasthan", "why_visit": why, "entrance_fee": fee,
+            "map_url": _make_map_link(maps, "Jaipur"), "cost_tier": tier, **extra}
+
+_jaipur_old = {a["name"]: a for a in INDIA_RESEARCH_DATABASE["jaipur"]["attractions"]}
+_jaipur_extra = {
+    "Jaigarh Fort": _jaipur("Jaigarh Fort", "Hilltop fort above Amber with the Jaivana cannon and long views over the Aravallis.",
+                            "Approx. ₹70 - ₹100", "Budget", "Jaigarh Fort"),
+    "Jal Mahal (Water Palace)": _jaipur("Jal Mahal (Water Palace)", "Palace floating in Man Sagar Lake; a photo stop on the Amber road.",
+                                        "Free (viewed from the lakeside promenade)", "Free", "Jal Mahal"),
+    "City Palace, Jaipur": _jaipur("City Palace, Jaipur", "Royal residence with the Peacock Gate, textile gallery and armoury, still home to the royal family.",
+                                   "Approx. ₹200 - ₹300", "Budget", "City Palace"),
+    "Albert Hall Museum": _jaipur("Albert Hall Museum", "Indo-Saracenic museum in Ram Niwas Garden with an Egyptian mummy; lit up at night.",
+                                  "Approx. ₹40 - ₹50", "Budget", "Albert Hall Museum"),
+    "Galtaji (Monkey Temple)": _jaipur("Galtaji (Monkey Temple)", "Temple complex in a rocky gorge with natural spring tanks and hundreds of monkeys.",
+                                       "Free", "Free", "Galtaji Temple"),
+    "Nahargarh Fort": _jaipur("Nahargarh Fort", "Ridge-top fort with the best sunset view over the Pink City.",
+                              "Approx. ₹50 - ₹100", "Budget", "Nahargarh Fort", preferred_slot="evening"),
+    "Patrika Gate": _jaipur("Patrika Gate", "Colourfully painted gateway at Jawahar Circle, best for morning photos.",
+                            "Free", "Free", "Patrika Gate"),
+    "Johari & Bapu Bazaar": _jaipur("Johari & Bapu Bazaar", "Old-city bazaars for gemstones, block-print textiles and mojari shoes.",
+                                    "Free", "Free", "Johari Bazaar"),
+    "Birla Mandir, Jaipur": _jaipur("Birla Mandir, Jaipur", "White marble Lakshmi-Narayan temple, calm and lit up in the evening.",
+                                    "Free", "Free", "Birla Mandir", preferred_slot="evening"),
+}
+_JAIPUR_DAYS = [
+    ("Amber (Amer) Fort & Palace", "amber"), ("Jaigarh Fort", "amber"), ("Jal Mahal (Water Palace)", "amber"),
+    ("Hawa Mahal (Palace of Winds)", "old_city"), ("City Palace, Jaipur", "old_city"), ("Jantar Mantar UNESCO Observatory", "old_city"),
+    ("Albert Hall Museum", "ridge"), ("Galtaji (Monkey Temple)", "ridge"), ("Nahargarh Fort", "ridge"),
+    ("Patrika Gate", "bazaars"), ("Johari & Bapu Bazaar", "bazaars"), ("Birla Mandir, Jaipur", "bazaars"),
+]
+INDIA_RESEARCH_DATABASE["jaipur"]["attractions"] = [
+    {**(_jaipur_old.get(n) or _jaipur_extra[n]), "day_group": g} for n, g in _JAIPUR_DAYS
+]
+
+
 def get_destination_knowledge(destination_query: str) -> Optional[Dict[str, Any]]:
     """
     Looks up destination research from verified knowledge base.
