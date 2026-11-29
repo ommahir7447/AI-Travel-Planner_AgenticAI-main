@@ -281,17 +281,17 @@ class TravelAgentOrchestrator:
             if style_now not in STYLE_RATES:
                 style_now = "Moderate"
             trimmed = current_rates is not None
-            if style_now == "Luxury" and not trimmed:
-                current_style, current_rates, trim_floor_style, adjustment = _style_lever(style_now)
-            elif "flight" in current_mode.lower():
-                current_mode = "Train"
-                adjustment = "switching intercity transport Flight -> Train (3AC)"
-            elif style_now == "Moderate" and not trimmed:
+            # The traveller's chosen intercity mode is the last thing given up:
+            # stays, dining and activities are cut first, all the way to the Budget tier.
+            if style_now in ("Luxury", "Moderate") and not trimmed:
                 current_style, current_rates, trim_floor_style, adjustment = _style_lever(style_now)
             elif trimmed:
                 # Rounding left the trimmed plan just over: use the full cheaper tier.
                 current_style, current_rates = trim_floor_style, None
                 adjustment = f"downgrading travel style to {current_style}"
+            elif "flight" in current_mode.lower():
+                current_mode = "Train"
+                adjustment = "switching intercity transport Flight -> Train (3AC), since even the Budget tier with flights is over the budget margin"
             else:
                 # Already at the cheapest configuration: stop and report honestly.
                 trace.append({
@@ -350,7 +350,14 @@ class TravelAgentOrchestrator:
                 new_rates = rates_at_level(lo)
                 new_style = style_for_level(lo)
                 is_full_tier = new_rates == STYLE_RATES[new_style]
-                target_label = new_style if is_full_tier else ("premium Luxury" if lo > 2 else f"{new_style}-level")
+                if is_full_tier:
+                    target_label = new_style
+                elif lo > 2:
+                    target_label = "premium Luxury"
+                elif new_style == style_now:
+                    target_label = f"higher {new_style}-tier"
+                else:
+                    target_label = f"{new_style}-level"
                 trace.append({
                     "step": len(trace) + 1,
                     "phase": "AUTONOMOUS REVISION LOOP",
