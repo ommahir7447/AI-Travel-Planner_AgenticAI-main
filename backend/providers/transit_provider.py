@@ -148,6 +148,13 @@ class TransitProvider(BaseTravelProvider):
                 "advisory": f"Scenic highway drive via National Highways. Great for families and travelers with extra luggage."
             })
 
+        # Fares above are one way. Travellers come back too, so the card total
+        # and the budget both use the round trip (outbound + return).
+        for opt in options:
+            opt["one_way_total_fare"] = opt["total_estimated_fare"]
+            opt["total_estimated_fare"] = opt["one_way_total_fare"] * 2
+            opt["round_trip"] = True
+
         return {
             "origin": origin_city,
             "destination": dest_city,

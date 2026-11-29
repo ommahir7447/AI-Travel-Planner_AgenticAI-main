@@ -330,7 +330,7 @@ export default function ItineraryView({ plan }) {
                     <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.6rem" }}>
                       {opt.classes.map((cls, cIdx) => (
                         <span key={cIdx} className="amenity-tag transit-fare" style={{ fontSize: "0.72rem" }}>
-                          {cls.class}: ₹{cls.fare_per_person.toLocaleString()}
+                          {cls.class}: ₹{cls.fare_per_person.toLocaleString()} one way
                         </span>
                       ))}
                     </div>
@@ -339,10 +339,17 @@ export default function ItineraryView({ plan }) {
 
                 <div className="transit-option-footer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "0.75rem", paddingTop: "0.6rem" }}>
                   <div>
-                    <span className="transit-total-label" style={{ fontSize: "0.7rem" }}>Total for {travelers} traveler(s):</span>
+                    <span className="transit-total-label" style={{ fontSize: "0.7rem" }}>
+                      {opt.round_trip ? "Round trip" : "Total"} for {travelers} traveler(s):
+                    </span>
                     <div className="transit-total" style={{ fontWeight: 800, fontSize: "1.05rem" }}>
                       ₹{opt.total_estimated_fare?.toLocaleString()}
                     </div>
+                    {opt.round_trip && opt.one_way_total_fare != null && (
+                      <span className="transit-total-label" style={{ fontSize: "0.7rem" }}>
+                        ₹{opt.one_way_total_fare.toLocaleString()} each way
+                      </span>
+                    )}
                   </div>
                   <a
                     href={opt.booking_url}

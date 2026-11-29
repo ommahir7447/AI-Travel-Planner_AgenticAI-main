@@ -79,7 +79,8 @@ def estimate_trip_expenses(
     act_effective_count = adults + (children * 0.5) + (seniors * 0.7)
     total_activities = round(duration_days * activities_per_adult_day * act_effective_count) if inclusions.get("activities", True) else 0
 
-    # 5. Intercity Travel estimation
+    # 5. Intercity Travel estimation (round trip: outbound + return journey)
+    JOURNEYS = 2
     total_intercity = 0
     intercity_unit_fare = 0
     chosen_mode = intercity_transport_mode
@@ -99,7 +100,11 @@ def estimate_trip_expenses(
         if matched_opt:
             intercity_unit_fare = matched_opt.get("recommended_fare_per_person") or matched_opt.get("fare_per_person", 1200)
             chosen_mode = matched_opt["mode"]
-            total_intercity = intercity_unit_fare * travelers
+            if "cab" in chosen_mode.lower():
+                # A cab is priced per vehicle, not per seat.
+                total_intercity = matched_opt.get("one_way_total_fare", intercity_unit_fare * travelers) * JOURNEYS
+            else:
+                total_intercity = intercity_unit_fare * travelers * JOURNEYS
     else:
         # Fallback flat benchmark if origin = destination
         if "flight" in intercity_transport_mode.lower():
@@ -110,7 +115,7 @@ def estimate_trip_expenses(
             intercity_unit_fare = 650
         else:
             intercity_unit_fare = 0
-        total_intercity = intercity_unit_fare * travelers
+        total_intercity = intercity_unit_fare * travelers * JOURNEYS
 
     # Only include intercity transit in the budget ceiling if user opted in
     transit_counted_in_budget = total_intercity if inclusions.get("intercity_transit", True) else 0
@@ -127,9 +132,9 @@ def estimate_trip_expenses(
         f"Local transit: Auto-rickshaws, shared taxis, or day rentals with group sharing optimization applied."
     ]
     if inclusions.get("intercity_transit", True) and total_intercity > 0:
-        assumptions.append(f"Intercity travel ({chosen_mode}): {currency} {intercity_unit_fare:,} per traveler (Counted in total budget).")
+        assumptions.append(f"Intercity travel ({chosen_mode}): round trip, {currency} {intercity_unit_fare:,} per traveler each way, {currency} {total_intercity:,} in total (Counted in total budget).")
     elif total_intercity > 0:
-        assumptions.append(f"Intercity travel ({chosen_mode}): {currency} {intercity_unit_fare:,} per traveler (Tracked separately; excluded from destination budget ceiling by user preference).")
+        assumptions.append(f"Intercity travel ({chosen_mode}): round trip, {currency} {intercity_unit_fare:,} per traveler each way, {currency} {total_intercity:,} in total (Tracked separately; excluded from destination budget ceiling by user preference).")
 
     return {
         "status": "success",
