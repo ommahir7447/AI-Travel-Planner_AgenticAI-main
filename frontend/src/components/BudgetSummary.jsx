@@ -23,8 +23,10 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
     budget_status_message,
   } = budgetSummary;
 
+  // Real share of the budget the plan needs (can exceed 100%); the bar itself is capped at 100%.
   const percentUsed =
-    user_budget > 0 ? Math.min(100, Math.round((total_estimated / user_budget) * 100)) : 100;
+    user_budget > 0 ? Math.round((total_estimated / user_budget) * 100) : 100;
+  const barWidth = Math.min(100, percentUsed);
 
   const categories = [
     { label: "Lodging / Stay", value: breakdown.stay, icon: Home, color: "#6366f1" },
@@ -66,16 +68,20 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
           <div className="progress-track">
             <div
               className={`progress-fill ${is_within_budget ? "progress-valid" : "progress-invalid"}`}
-              style={{ width: `${percentUsed}%` }}
+              style={{ width: `${barWidth}%` }}
             />
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", color: "var(--text-muted)" }}>
-            <span>{percentUsed}% of budget utilized</span>
+            <span>
+              {percentUsed > 100
+                ? `Needs ${percentUsed}% of budget`
+                : `${percentUsed}% of budget utilized`}
+            </span>
             <span>
               {is_within_budget
                 ? `Surplus: +${variance?.toLocaleString()} ${currency}`
-                : `Deficit: -${Math.abs(variance)?.toLocaleString()} ${currency}`}
+                : `Over by ${Math.abs(variance)?.toLocaleString()} ${currency}`}
             </span>
           </div>
         </div>
