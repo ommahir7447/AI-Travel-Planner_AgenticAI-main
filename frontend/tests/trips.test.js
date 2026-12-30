@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { todayInIndia, shiftDate, tripDays, matchingGuide, placeKey, distanceKm,
+import { quantity, todayInIndia, shiftDate, tripDays, matchingGuide, placeKey, distanceKm,
   quoteSummary, readRecord, writeRecord } from "../src/services/trips.js";
 
 const { guides } = JSON.parse(readFileSync(new URL("../../backend/data/listings.json", import.meta.url)));
@@ -54,4 +54,10 @@ test("distances are symmetric and stable at the poles and antipodes", () => {
   assert.equal(distanceKm(a, a), 0);
   assert.equal(distanceKm(a, b), distanceKm(b, a));
   assert.equal(Math.round(distanceKm(a, { lat: 0, lon: 180 })), 20015);
+});
+
+test("counts handle empty, single and multiple items", () => {
+  assert.equal(quantity(0, "night"), "0 nights");
+  assert.equal(quantity(1, "listing"), "1 listing");
+  assert.equal(quantity(2, "day"), "2 days");
 });

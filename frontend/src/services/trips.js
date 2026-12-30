@@ -61,3 +61,7 @@ export function distanceKm(from, to) {
     * Math.sin(radians(to.lon - from.lon) / 2) ** 2;
   return 12742 * Math.asin(Math.min(1, Math.sqrt(a)));
 }
+
+export function quantity(count, unit) {
+  return count + " " + unit + (count === 1 ? "" : "s");
+}

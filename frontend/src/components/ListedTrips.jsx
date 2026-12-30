@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Bookmark, Check, MapPin, Navigation } from "lucide-react";
-import { distanceKm, placeKey, quoteSummary, shiftDate } from "../services/trips";
+import { quantity, distanceKm, placeKey, quoteSummary, shiftDate } from "../services/trips";
 
 function Link({ href, children }) {
   if (typeof href !== "string" || !href.startsWith("https://")) return null;
@@ -64,6 +64,7 @@ export function Directory({ catalog, tracker, onPick, onRetry }) {
         .join(" ").toLowerCase().includes(query.trim().toLowerCase());
       return matches && (filter === "All places" || filter === p.kind || filter === tracker.items[placeKey(g, p)]);
     }) })).filter(g => g.places.length);
+  const total = groups.reduce((sum, g) => sum + g.places.length, 0);
   if (position) groups.sort((a, b) => distanceKm(position, a) - distanceKm(position, b));
   return (
     <section className="workflow-page directory">
@@ -90,7 +91,11 @@ export function Directory({ catalog, tracker, onPick, onRetry }) {
       {locationError && <p role="alert">{locationError}</p>}
       {!catalog ? <p role="status">Loading directory…</p> : catalog.error ?
         <p role="alert">Directory unavailable. <button className="pill-btn" onClick={onRetry}>Try again</button></p> :
-        <p role="status">{groups.reduce((sum, g) => sum + g.places.length, 0)} listings · Reviewed {catalog.reviewed}. Check availability, prices and access before travelling.</p>}
+        total ? <p role="status">{quantity(total, "listing")} · Reviewed {catalog.reviewed}. Check availability, prices and access before travelling.</p> :
+        <div role="status" className="listing-actions">
+          <p>No matching places. Try another town or clear your filters.</p>
+          <button type="button" onClick={() => { setQuery(""); setFilter("All places"); setCountry("All"); }}>Clear filters</button>
+        </div>}
       <div className="directory-grid">
         {groups.map(g => (
           <article className="glass-card" key={g.city}>
@@ -156,7 +161,7 @@ export function ListedResults({ plan, tracker, update }) {
     <div className="listed-results">
       <div>
         <article className="glass-card">
-          <small>{guide.country} · {plan.travelers} travellers · {plan.duration_days} days · {plan.duration_days - 1} nights</small>
+          <small>{guide.country} · {quantity(plan.travelers, "traveller")} · {quantity(plan.duration_days, "day")} · {quantity(plan.duration_days - 1, "night")}</small>
           <h2>{plan.starting_location} to {guide.city}</h2>
           <p>Check transport connections, dates and entry requirements for Indian citizens. Map routes are suggestions. No service or fare is confirmed.</p>
           <div className="listing-actions">

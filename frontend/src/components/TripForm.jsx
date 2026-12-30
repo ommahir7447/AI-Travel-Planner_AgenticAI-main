@@ -1,4 +1,4 @@
-import { todayInIndia, shiftDate, tripDays, matchingGuide } from "../services/trips";
+import { quantity, todayInIndia, shiftDate, tripDays, matchingGuide } from "../services/trips";
 import React, { useState, useEffect, useRef } from "react";
 import {
   MapPin,
@@ -251,7 +251,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
 
           <div className="form-group">
             <label className="form-label" htmlFor="return-date">
-              <Calendar size={15} color="var(--accent-amber)" /> Return Date {durationDays >= 1 && `(${durationDays} days · ${durationDays - 1} nights)`}
+              <Calendar size={15} color="var(--accent-amber)" /> Return Date {durationDays >= 1 && `(${quantity(durationDays, "day")} · ${quantity(durationDays - 1, "night")})`}
             </label>
             <input
               id="return-date"
