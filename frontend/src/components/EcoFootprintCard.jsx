@@ -1,5 +1,5 @@
 import React from "react";
-import { Leaf, Trees, Wind, CheckCircle2, Info, ArrowRight } from "lucide-react";
+import { Leaf } from "lucide-react";
 
 export default function EcoFootprintCard({ ecoInfo }) {
   if (!ecoInfo || !ecoInfo.carbon_footprint) return null;
@@ -8,7 +8,6 @@ export default function EcoFootprintCard({ ecoInfo }) {
     carbon_footprint = {},
     eco_score = {},
     transport_alternatives = [],
-    green_hotels = [],
     eco_tips = [],
     sustainability_grade_explanation,
   } = ecoInfo;

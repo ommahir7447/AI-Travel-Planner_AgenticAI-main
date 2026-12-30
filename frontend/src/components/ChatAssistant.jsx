@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { MessageSquare, Send, Sparkles, Loader2 } from "lucide-react";
+import { MessageSquare, Send, Loader2 } from "lucide-react";
 import { askAssistant } from "../services/api";
 
 const PRESET_PROMPTS = [

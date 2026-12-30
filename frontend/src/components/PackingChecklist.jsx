@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckSquare, Square, Luggage, Sparkles, CheckCircle2 } from "lucide-react";
+import { CheckSquare, Square, Luggage } from "lucide-react";
 
 export default function PackingChecklist({ packingList }) {
   const [checkedItems, setCheckedItems] = useState({});
@@ -7,7 +7,6 @@ export default function PackingChecklist({ packingList }) {
   if (!packingList || !packingList.items_by_category) return null;
 
   const {
-    destination,
     weather_label,
     luggage_recommendation,
     total_items,

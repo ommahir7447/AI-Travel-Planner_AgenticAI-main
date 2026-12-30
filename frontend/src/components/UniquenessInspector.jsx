@@ -10,12 +10,12 @@ const steps = [
   {
     icon: Compass,
     title: "Get a practical day plan",
-    description: "See places to visit, local travel, food ideas and stays together with estimated costs.",
+    description: "Choose a guide with tourism and operator links or an extended India itinerary with estimated costs.",
   },
   {
     icon: CloudSun,
     title: "Adjust as you go",
-    description: "Check destination weather or revise a day when plans change. Your itinerary updates with you.",
+    description: "Save and reschedule listed sights, mark visits and enter quotes. Extended India plans include weather and trip tools.",
   },
 ];
 

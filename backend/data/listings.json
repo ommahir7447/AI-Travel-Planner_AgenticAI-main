@@ -1,0 +1,586 @@
+{
+  "reviewed": "2026-12-30",
+  "travel": {
+    "India": [
+      [
+        "Indian Railways schedules",
+        "https://www.indianrail.gov.in/enquiry/SCHEDULE/TrainSchedule.html?locale=enindian"
+      ],
+      [
+        "IRCTC tickets",
+        "https://www.irctc.co.in/nget/train-search"
+      ],
+      [
+        "Air India flights",
+        "https://www.airindia.com/in/en/book.html"
+      ],
+      [
+        "Rajasthan roadways",
+        "https://rsrtconline.rajasthan.gov.in/user/login"
+      ]
+    ],
+    "Nepal": [
+      [
+        "Nepal Tourism Board · entry documents",
+        "https://trade.ntb.gov.np/travel-essentials/visa-information/"
+      ],
+      [
+        "Border crossings and roads",
+        "https://trade.ntb.gov.np/travel-essentials/traveling-by-roadentry-points/"
+      ],
+      [
+        "Air connections",
+        "https://ntb.gov.np/plan-your-trip/book/flights"
+      ]
+    ],
+    "Bhutan": [
+      [
+        "Bhutan Travel · arrival routes",
+        "https://bhutan.travel/visit"
+      ],
+      [
+        "Permits, fees and guides",
+        "https://bhutan.travel/faqs"
+      ]
+    ]
+  },
+  "guides": [
+    {
+      "city": "Udaipur",
+      "country": "India",
+      "state": "Rajasthan",
+      "lat": 24.5854,
+      "lon": 73.7125,
+      "theme": "Lakeside palaces and gardens",
+      "aliases": [],
+      "places": [
+        {
+          "name": "City Palace",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/udaipur.html"
+        },
+        {
+          "name": "Lake Pichola",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/udaipur.html"
+        },
+        {
+          "name": "Jagdish Temple",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/udaipur.html"
+        },
+        {
+          "name": "Saheliyon Ki Bari",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/udaipur.html"
+        },
+        {
+          "name": "Fateh Sagar Lake",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/udaipur.html"
+        },
+        {
+          "name": "Sajjangarh Monsoon Palace",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/udaipur.html"
+        },
+        {
+          "name": "Taj Lake Palace",
+          "kind": "Stay",
+          "url": "https://www.tajhotels.com/en-in/hotels/taj-lake-palace-udaipur/restaurants/neel-kamal"
+        },
+        {
+          "name": "Neel Kamal",
+          "kind": "Food",
+          "url": "https://www.tajhotels.com/en-in/hotels/taj-lake-palace-udaipur/restaurants/neel-kamal"
+        },
+        {
+          "name": "RTDC Hotel Kajri",
+          "kind": "Stay",
+          "url": "https://rtdc.tourism.rajasthan.gov.in/Client/HotelDetails.aspx?HotelID=UdaipurKajri"
+        }
+      ]
+    },
+    {
+      "city": "Jaipur",
+      "country": "India",
+      "state": "Rajasthan",
+      "lat": 26.9124,
+      "lon": 75.7873,
+      "theme": "Palace courtyards and astronomy",
+      "aliases": [],
+      "places": [
+        {
+          "name": "Hawa Mahal",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/jaipur.html"
+        },
+        {
+          "name": "City Palace",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/jaipur.html"
+        },
+        {
+          "name": "Jantar Mantar",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/jaipur.html"
+        },
+        {
+          "name": "Albert Hall Museum",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/jaipur.html"
+        },
+        {
+          "name": "Amber Palace",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/jaipur.html"
+        },
+        {
+          "name": "Jaigarh Fort",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/jaipur.html"
+        },
+        {
+          "name": "Rambagh Palace",
+          "kind": "Stay",
+          "url": "https://www.tajhotels.com/en-in/hotels/rambagh-palace-jaipur/restaurants/suvarna-mahal"
+        },
+        {
+          "name": "Suvarna Mahal",
+          "kind": "Food",
+          "url": "https://www.tajhotels.com/en-in/hotels/rambagh-palace-jaipur/restaurants/suvarna-mahal"
+        },
+        {
+          "name": "RTDC Hotel Gangaur",
+          "kind": "Stay",
+          "url": "https://rtdc.tourism.rajasthan.gov.in/Client/HotelDetails.aspx?HotelID=JaipurGangaur"
+        }
+      ]
+    },
+    {
+      "city": "Bundi",
+      "country": "India",
+      "state": "Rajasthan",
+      "lat": 25.43,
+      "lon": 75.64,
+      "theme": "Stepwells and hill forts",
+      "aliases": [],
+      "places": [
+        {
+          "name": "Raniji ki Baori",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/bundi.html"
+        },
+        {
+          "name": "Taragarh Fort",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/bundi.html"
+        },
+        {
+          "name": "Nawal Sagar",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/bundi.html"
+        },
+        {
+          "name": "Sukh Mahal",
+          "kind": "Sight",
+          "url": "https://www.tourism.rajasthan.gov.in/bundi.html"
+        },
+        {
+          "name": "Bundi Vilas",
+          "kind": "Stay",
+          "url": "https://bundivilas.com/"
+        },
+        {
+          "name": "Bundi Vilas rooftop dining",
+          "kind": "Food",
+          "url": "https://bundivilas.com/"
+        }
+      ]
+    },
+    {
+      "city": "Mumbai",
+      "country": "India",
+      "state": "Maharashtra",
+      "lat": 19.076,
+      "lon": 72.8777,
+      "theme": "Waterfront walks and city heritage",
+      "aliases": [],
+      "places": [
+        {
+          "name": "Gateway of India",
+          "kind": "Sight",
+          "url": "https://maharashtratourism.gov.in/districts/mumbai-city/"
+        },
+        {
+          "name": "Marine Drive",
+          "kind": "Sight",
+          "url": "https://maharashtratourism.gov.in/districts/mumbai-city/"
+        },
+        {
+          "name": "Chhatrapati Shivaji Maharaj Terminus",
+          "kind": "Sight",
+          "url": "https://maharashtratourism.gov.in/districts/mumbai-city/"
+        },
+        {
+          "name": "The Taj Mahal Palace",
+          "kind": "Stay",
+          "url": "https://www.tajhotels.com/en-in/hotels/taj-mahal-palace-mumbai/restaurants/wasabi-by-morimoto-mumbai"
+        },
+        {
+          "name": "Wasabi by Morimoto",
+          "kind": "Food",
+          "url": "https://www.tajhotels.com/en-in/hotels/taj-mahal-palace-mumbai/restaurants/wasabi-by-morimoto-mumbai"
+        }
+      ]
+    },
+    {
+      "city": "Delhi",
+      "country": "India",
+      "state": "Delhi",
+      "lat": 28.6139,
+      "lon": 77.209,
+      "theme": "World Heritage monuments",
+      "aliases": [
+        "New Delhi"
+      ],
+      "places": [
+        {
+          "name": "Red Fort",
+          "kind": "Sight",
+          "url": "https://delhitourism.gov.in/heritage/world_heritage_monuments.html"
+        },
+        {
+          "name": "Humayun’s Tomb",
+          "kind": "Sight",
+          "url": "https://delhitourism.gov.in/heritage/world_heritage_monuments.html"
+        },
+        {
+          "name": "Qutb Minar",
+          "kind": "Sight",
+          "url": "https://delhitourism.gov.in/heritage/world_heritage_monuments.html"
+        },
+        {
+          "name": "Taj Mahal, New Delhi",
+          "kind": "Stay",
+          "url": "https://www.tajhotels.com/en-in/hotels/taj-mahal-new-delhi/restaurants/varq-restaurant-new-delhi"
+        },
+        {
+          "name": "Varq",
+          "kind": "Food",
+          "url": "https://www.tajhotels.com/en-in/hotels/taj-mahal-new-delhi/restaurants/varq-restaurant-new-delhi"
+        }
+      ]
+    },
+    {
+      "city": "Kathmandu",
+      "country": "Nepal",
+      "state": "Bagmati",
+      "lat": 27.7172,
+      "lon": 85.324,
+      "theme": "Stupas, carved windows and royal squares",
+      "aliases": [
+        "Katmandu"
+      ],
+      "places": [
+        {
+          "name": "Kathmandu Durbar Square",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/kathmandu"
+        },
+        {
+          "name": "Garden of Dreams",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/kathmandu"
+        },
+        {
+          "name": "Boudha Stupa",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/en/boudha"
+        },
+        {
+          "name": "Swayambhunath",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/en/swayambhunath"
+        },
+        {
+          "name": "The Dwarika’s Hotel",
+          "kind": "Stay",
+          "url": "https://dwarikas.com/thedwarikas/dining?urlparam=krishnarpan"
+        },
+        {
+          "name": "Krishnarpan",
+          "kind": "Food",
+          "url": "https://dwarikas.com/thedwarikas/dining?urlparam=krishnarpan"
+        }
+      ]
+    },
+    {
+      "city": "Pokhara",
+      "country": "Nepal",
+      "state": "Gandaki",
+      "lat": 28.2096,
+      "lon": 83.9856,
+      "theme": "Lake views and limestone caves",
+      "aliases": [],
+      "places": [
+        {
+          "name": "Phewa Lake",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/en/pokhara"
+        },
+        {
+          "name": "World Peace Pagoda",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/en/pokhara"
+        },
+        {
+          "name": "Mahendra Gupha",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/mahendra-gupha"
+        },
+        {
+          "name": "Hotel Barahi Pokhara",
+          "kind": "Stay",
+          "url": "https://barahi.com/pokhara-dine-bar/"
+        },
+        {
+          "name": "Pokhara Flavor",
+          "kind": "Food",
+          "url": "https://barahi.com/pokhara-dine-bar/"
+        }
+      ]
+    },
+    {
+      "city": "Bhaktapur",
+      "country": "Nepal",
+      "state": "Bagmati",
+      "lat": 27.671,
+      "lon": 85.4298,
+      "theme": "Newari woodcarving and brick squares",
+      "aliases": [],
+      "places": [
+        {
+          "name": "Bhaktapur Durbar Square",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/en/bhaktapur"
+        },
+        {
+          "name": "Nyatapola Temple",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/en/bhaktapur"
+        },
+        {
+          "name": "Bhairavnath Temple",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/en/bhaktapur"
+        },
+        {
+          "name": "Hotel Heritage",
+          "kind": "Stay",
+          "url": "https://hotelheritage.com.np/culinary/"
+        },
+        {
+          "name": "Kutumba",
+          "kind": "Food",
+          "url": "https://hotelheritage.com.np/culinary/"
+        }
+      ]
+    },
+    {
+      "city": "Bandipur",
+      "country": "Nepal",
+      "state": "Gandaki",
+      "lat": 27.938,
+      "lon": 84.416,
+      "theme": "Hill shrines and Newari architecture",
+      "aliases": [],
+      "places": [
+        {
+          "name": "Bandipur Tundikhel",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/bandipur"
+        },
+        {
+          "name": "Thani Mai Temple",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/bandipur",
+          "hike": true
+        },
+        {
+          "name": "Siddha Gufa",
+          "kind": "Sight",
+          "url": "https://ntb.gov.np/bandipur",
+          "hike": true
+        },
+        {
+          "name": "Bandipur Chhen",
+          "kind": "Stay",
+          "url": "https://bandipurchhen.com/coffee-shop/"
+        },
+        {
+          "name": "Bandipur Chhen Coffee Shop",
+          "kind": "Food",
+          "url": "https://bandipurchhen.com/coffee-shop/"
+        }
+      ]
+    },
+    {
+      "city": "Thimphu",
+      "country": "Bhutan",
+      "state": "Thimphu",
+      "lat": 27.4728,
+      "lon": 89.6393,
+      "theme": "Local art, textiles and wildlife",
+      "aliases": [
+        "Thimpu"
+      ],
+      "places": [
+        {
+          "name": "Buddha Dordenma",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/journal/editorial/bhutan-is-family-friendly"
+        },
+        {
+          "name": "Motithang Takin Preserve",
+          "kind": "Sight",
+          "url": "https://thimphu.gov.bt/motithang-takin-preserve/"
+        },
+        {
+          "name": "Alaya Gallery",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/adventure_art"
+        },
+        {
+          "name": "Centenary Farmers Market",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/adventure_art"
+        },
+        {
+          "name": "Le Méridien Thimphu",
+          "kind": "Stay",
+          "url": "https://www.marriott.com/en-us/hotels/pbhmd-le-meridien-thimphu/dining/"
+        },
+        {
+          "name": "Latest Recipe",
+          "kind": "Food",
+          "url": "https://www.marriott.com/en-us/hotels/pbhmd-le-meridien-thimphu/dining/"
+        }
+      ]
+    },
+    {
+      "city": "Paro",
+      "country": "Bhutan",
+      "state": "Paro",
+      "lat": 27.4287,
+      "lon": 89.4164,
+      "theme": "Valley monasteries and Bhutanese art",
+      "aliases": [],
+      "places": [
+        {
+          "name": "National Museum of Bhutan",
+          "kind": "Sight",
+          "url": "https://paro.gov.bt/tourism/paro-museum/"
+        },
+        {
+          "name": "Rinpung Dzong",
+          "kind": "Sight",
+          "url": "https://paro.gov.bt/tourism/paro-museum/"
+        },
+        {
+          "name": "Kyichu Monastery",
+          "kind": "Sight",
+          "url": "https://paro.gov.bt/tourism/kyichu-monastery/"
+        },
+        {
+          "name": "Tiger’s Nest Monastery",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/journal/editorial/bhutan-is-family-friendly",
+          "hike": true
+        },
+        {
+          "name": "COMO Uma Paro",
+          "kind": "Stay",
+          "url": "https://www.comohotels.com/bhutan/como-uma-paro/dining"
+        },
+        {
+          "name": "Bukhari",
+          "kind": "Food",
+          "url": "https://www.comohotels.com/bhutan/como-uma-paro/dining"
+        }
+      ]
+    },
+    {
+      "city": "Punakha",
+      "country": "Bhutan",
+      "state": "Punakha",
+      "lat": 27.59,
+      "lon": 89.877,
+      "theme": "River bridges and rice terraces",
+      "aliases": [],
+      "places": [
+        {
+          "name": "Punakha Dzong",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/journal/editorial/bhutan-is-family-friendly"
+        },
+        {
+          "name": "Punakha Suspension Bridge",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/journal/editorial/bhutan-is-family-friendly"
+        },
+        {
+          "name": "Khamsum Yulley Namgyal Chorten",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/journal/editorial/bhutan-is-family-friendly",
+          "hike": true
+        },
+        {
+          "name": "COMO Uma Punakha",
+          "kind": "Stay",
+          "url": "https://www.comohotels.com/bhutan/como-uma-punakha/dining/bukhari"
+        },
+        {
+          "name": "Bukhari",
+          "kind": "Food",
+          "url": "https://www.comohotels.com/bhutan/como-uma-punakha/dining/bukhari"
+        }
+      ]
+    },
+    {
+      "city": "Phobjikha",
+      "country": "Bhutan",
+      "state": "Wangdue Phodrang",
+      "lat": 27.47,
+      "lon": 90.17,
+      "theme": "Valley trails and traditional farmhouses",
+      "aliases": [
+        "Gangtey",
+        "Phobjikha Valley"
+      ],
+      "places": [
+        {
+          "name": "Gangtey Monastery",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/journal/editorial/soulful-journeys-a-step-by-step-guide"
+        },
+        {
+          "name": "Gangtey Nature Trail",
+          "kind": "Sight",
+          "url": "https://bhutan.travel/journal/editorial/soulful-journeys-a-step-by-step-guide",
+          "hike": true
+        },
+        {
+          "name": "Gangtey Lodge",
+          "kind": "Stay",
+          "url": "https://gangteylodge.com/dining/"
+        },
+        {
+          "name": "Gangtey Lodge dining",
+          "kind": "Food",
+          "url": "https://gangteylodge.com/dining/"
+        }
+      ]
+    }
+  ]
+}

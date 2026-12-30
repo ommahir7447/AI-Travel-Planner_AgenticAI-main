@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Cpu, CheckCircle2, AlertTriangle, ArrowRight, Eye, EyeOff } from "lucide-react";
+import { Cpu, CheckCircle2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 
 export default function AgentTrace({ trace, wasRevised }) {
   const [isOpen, setIsOpen] = useState(true);

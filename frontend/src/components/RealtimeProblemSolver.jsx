@@ -78,8 +78,6 @@ export default function RealtimeProblemSolver({ currentPlan, onPlanUpdate }) {
     return null;
   }
 
-  const daysCount = currentPlan.itinerary.length;
-
   const handleSelectPreset = (scenario) => {
     setIsCustom(false);
     setSelectedScenario(scenario.id);
@@ -282,7 +280,7 @@ export default function RealtimeProblemSolver({ currentPlan, onPlanUpdate }) {
         {!isCustom && selectedScenario === "budget_deficit" && (
           <div>
             <label className="disruption-label" htmlFor="unexpected-expense">
-              Unexpected expense (INR)
+              Unexpected expense ({currentPlan.currency})
             </label>
             <input
               type="number"
@@ -290,8 +288,8 @@ export default function RealtimeProblemSolver({ currentPlan, onPlanUpdate }) {
               className="form-input"
               value={expenseAmount}
               onChange={(e) => setExpenseAmount(e.target.value)}
-              min="1"
-              inputMode="numeric"
+              min="0.01" step="0.01"
+              inputMode="decimal"
               placeholder="Enter the amount"
             />
           </div>

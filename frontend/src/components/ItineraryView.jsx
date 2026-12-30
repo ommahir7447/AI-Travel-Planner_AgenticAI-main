@@ -13,17 +13,11 @@ import {
   MapPin,
   ExternalLink,
   Train,
-  Plane,
-  Bus,
-  Car,
-  CloudRain,
   Star,
   Info,
   ShieldCheck,
-  Clock,
   Luggage,
   Leaf,
-  Zap,
 } from "lucide-react";
 import SafetyHub from "./SafetyHub";
 import PackingChecklist from "./PackingChecklist";
@@ -65,14 +59,9 @@ export default function ItineraryView({ plan }) {
     departure_date,
     return_date,
     travelers,
-    adults,
-    children,
-    seniors,
     travel_style,
-    food_preference,
     summary,
     best_season,
-    travel_tips,
     transit_advice,
     weather,
     transit_options,
@@ -84,14 +73,18 @@ export default function ItineraryView({ plan }) {
   } = plan;
 
   const requestedKey = modeKey(requested_transport_mode);
-  const usedKey = modeKey(intercity_mode_used) || requestedKey;
+  const usedKey = plan.budget_summary?.inclusions?.intercity_transit === false ? "" : modeKey(intercity_mode_used) || requestedKey;
   const modeSwitched = requestedKey && usedKey && requestedKey !== usedKey;
 
-  const handleShare = () => {
-    navigator.clipboard.writeText(
-      `AI Travel Plan: ${starting_location} to ${destination} (${duration_days} Days, ${travel_style} tier):\n${summary}`
-    );
-    setCopied(true);
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        `AI Travel Plan: ${starting_location} to ${destination} (${duration_days} Days, ${travel_style} tier):\n${summary}`
+      );
+      setCopied(true);
+    } catch {
+      setCopied("failed");
+    }
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -138,14 +131,14 @@ export default function ItineraryView({ plan }) {
             onClick={handleShare}
             style={{ display: "flex", alignItems: "center", gap: "0.4rem", padding: "0.5rem 1rem" }}
           >
-            {copied ? <Check size={16} color="var(--accent-emerald)" /> : <Share2 size={16} />}
-            {copied ? "Copied Link!" : "Share Itinerary"}
+            {copied === true ? <Check size={16} color="var(--accent-emerald)" /> : <Share2 size={16} />}
+            {copied === "failed" ? "Clipboard unavailable" : copied ? "Copied!" : "Copy summary"}
           </button>
         </div>
 
         {/* Live Weather & Local Advisory Bar */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "0.75rem", marginTop: "1.25rem" }}>
-          {weather && (
+          {weather?.status === "success" && (
             <div
               className="itinerary-info-card climate-card"
               style={{
@@ -159,7 +152,7 @@ export default function ItineraryView({ plan }) {
             >
               <CloudSun size={18} style={{ flexShrink: 0, marginTop: "2px" }} />
               <div>
-                <strong>Live Destination Climate:</strong> <span className="climate-value">{weather.current_temperature_c}°C ({weather.condition})</span>
+                <strong>Open-Meteo · {weather.checked_at?.replace("T", " ")} local</strong> <span className="climate-value">{weather.current_temperature_c}°C ({weather.condition})</span>
                 <div className="itinerary-info-detail" style={{ fontSize: "0.78rem", marginTop: "2px" }}>
                   {weather.advisory}
                 </div>
@@ -288,7 +281,7 @@ export default function ItineraryView({ plan }) {
             )}
           </div>
           <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1rem" }}>
-            Calculated distance-based fares, journey durations, and direct links to official booking portals.
+            Distance-based estimates in INR. Confirm service, schedules and fares with the operator.
           </p>
           {modeSwitched && (
             <p className="transit-switch-note">
@@ -378,7 +371,7 @@ export default function ItineraryView({ plan }) {
             </h3>
           </div>
           <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1rem" }}>
-            Curated verified stays matched to your {travel_style} travel tier, with address, ratings, and booking links.
+            Stay ideas for your {travel_style} trip. Confirm current rates and availability directly.
           </p>
 
           <div className="hotels-grid">
@@ -440,6 +433,7 @@ export default function ItineraryView({ plan }) {
                 </div>
 
                 <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
+                  {hotel.source_url && <a href={hotel.source_url} target="_blank" rel="noreferrer">Operator listing</a>}
                   {hotel.booking_url && (
                     <a
                       href={hotel.booking_url}

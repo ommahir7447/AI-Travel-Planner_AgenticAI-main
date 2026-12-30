@@ -1,3 +1,4 @@
+import { todayInIndia, shiftDate, tripDays, matchingGuide } from "../services/trips";
 import React, { useState, useEffect, useRef } from "react";
 import {
   MapPin,
@@ -8,13 +9,9 @@ import {
   Compass,
   Train,
   Utensils,
-  CheckSquare,
   Accessibility,
   Tag,
   Loader2,
-  Plane,
-  Bus,
-  Car
 } from "lucide-react";
 
 // Approximate fixed exchange rate; keep in sync with USD_TO_INR in backend/config.py.
@@ -27,7 +24,7 @@ const POPULAR_DESTINATIONS = [
   { name: "Kerala (Kochi & Munnar)", defaultBudget: 25000 },
   { name: "Manali, Himachal Pradesh", defaultBudget: 20000 },
   { name: "Mumbai, Maharashtra", defaultBudget: 18000 },
-  { name: "Delhi & Agra", defaultBudget: 16000 },
+  { name: "Delhi, India", defaultBudget: 16000 },
   { name: "Varanasi, Uttar Pradesh", defaultBudget: 14000 },
 ];
 
@@ -44,59 +41,50 @@ const AVAILABLE_INTERESTS = [
   "Adventure & Treks"
 ];
 
-export default function TripForm({ onSubmit, isLoading, initialDestination }) {
+export default function TripForm({ onSubmit, isLoading, initialDestination, catalog, onRetry, draft }) {
   // A destination picked on the landing page pre-fills the form; the user then only adds where they start from.
   const pickedDestination = POPULAR_DESTINATIONS.find((d) => d.name === initialDestination);
   const [destination, setDestination] = useState(initialDestination || "Udaipur, Rajasthan");
-  const [startingLocation, setStartingLocation] = useState(initialDestination ? "" : "Mumbai");
+  const [startingLocation, setStartingLocation] = useState(draft?.starting_location ?? (initialDestination ? "" : "Mumbai"));
   const originInputRef = useRef(null);
   useEffect(() => {
     if (initialDestination) originInputRef.current?.focus({ preventScroll: true });
   }, [initialDestination]);
   
   // Date handling
-  const today = new Date().toISOString().split("T")[0];
-  const nextWeek = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-  const [departureDate, setDepartureDate] = useState(today);
-  const [returnDate, setReturnDate] = useState(nextWeek);
-  const [durationDays, setDurationDays] = useState(4);
+  const today = todayInIndia();
+  const [departureDate, setDepartureDate] = useState(draft?.departure_date || today);
+  const [returnDate, setReturnDate] = useState(draft?.return_date || shiftDate(today, 3));
+  const durationDays = tripDays(departureDate, returnDate);
+  const [extended, setExtended] = useState(draft?.mode === "extended");
+  const guide = matchingGuide(catalog?.guides || [], destination);
+  const listed = guide && (guide.country !== "India" || !extended);
 
   // Traveler demographics
-  const [adults, setAdults] = useState(2);
-  const [children, setChildren] = useState(0);
-  const [seniors, setSeniors] = useState(0);
+  const [adults, setAdults] = useState(draft?.adults ?? 2);
+  const [children, setChildren] = useState(draft?.children ?? 0);
+  const [seniors, setSeniors] = useState(draft?.seniors ?? 0);
 
   // Financials & Style
-  const [budget, setBudget] = useState(pickedDestination?.defaultBudget ?? 16000);
-  const [currency, setCurrency] = useState("INR");
-  const [travelStyle, setTravelStyle] = useState("Moderate");
-  const [transportMode, setTransportMode] = useState("Train");
+  const [budget, setBudget] = useState(draft?.total_budget ?? pickedDestination?.defaultBudget ?? 16000);
+  const [currency, setCurrency] = useState(draft?.currency ?? "INR");
+  const [travelStyle, setTravelStyle] = useState(draft?.travel_style ?? "Moderate");
+  const [transportMode, setTransportMode] = useState(draft?.transport_mode ?? "Train");
   
   // Food & Accessibility
-  const [foodPreference, setFoodPreference] = useState("Pure Vegetarian (Jain Available)");
-  const [accessibility, setAccessibility] = useState("Standard");
-  const [selectedInterests, setSelectedInterests] = useState([
+  const [foodPreference, setFoodPreference] = useState(draft?.food_preference ?? "Vegetarian / Jain requested");
+  const [accessibility, setAccessibility] = useState(draft?.accessibility ?? "Standard");
+  const [selectedInterests, setSelectedInterests] = useState(draft?.interests ?? [
     "Heritage & Forts",
     "Lakes & Waterfronts",
     "Authentic Local Food"
   ]);
 
   // Budget Inclusions
-  const [includeIntercity, setIncludeIntercity] = useState(true);
-  const [includeStay, setIncludeStay] = useState(true);
-  const [includeMeals, setIncludeMeals] = useState(true);
-  const [includeActivities, setIncludeActivities] = useState(true);
-
-  // Auto-update duration when dates change
-  useEffect(() => {
-    if (departureDate && returnDate) {
-      const d1 = new Date(departureDate);
-      const d2 = new Date(returnDate);
-      const diffTime = d2.getTime() - d1.getTime();
-      const diffDays = Math.max(1, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
-      setDurationDays(diffDays);
-    }
-  }, [departureDate, returnDate]);
+  const [includeIntercity, setIncludeIntercity] = useState(draft?.budget_inclusions?.intercity_transit ?? true);
+  const [includeStay, setIncludeStay] = useState(draft?.budget_inclusions?.accommodation ?? true);
+  const [includeMeals, setIncludeMeals] = useState(draft?.budget_inclusions?.meals ?? true);
+  const [includeActivities, setIncludeActivities] = useState(draft?.budget_inclusions?.activities ?? true);
 
   const totalTravelers = adults + children + seniors;
 
@@ -111,8 +99,9 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit({
-      destination,
-      starting_location: startingLocation,
+      mode: listed ? "listed" : "extended",
+      destination: destination.trim(),
+      starting_location: startingLocation.trim(),
       departure_date: departureDate,
       return_date: returnDate,
       duration_days: durationDays,
@@ -151,6 +140,27 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
       </div>
 
       <form onSubmit={handleSubmit}>
+        <div className="directory-pick">
+          <label className="form-label" htmlFor="guide-select">Tourism & operator listings</label>
+          <select className="input-box" id="guide-select" value={guide?.city || ""}
+            onChange={e => {
+              const g = catalog.guides.find(item => item.city === e.target.value);
+              setDestination(g ? g.city + ", " + g.country : "");
+              setExtended(false);
+            }}>
+            <option value="">Enter another Indian destination below</option>
+            {["India", "Nepal", "Bhutan"].map(name => <optgroup label={name} key={name}>
+              {catalog?.guides?.filter(g => g.country === name).map(g =>
+                <option key={g.city} value={g.city}>{g.city}, {g.country}</option>)}
+            </optgroup>)}
+          </select>
+          {!catalog ? <p role="status">Loading listings…</p> : catalog.error ?
+            <p role="alert">Directory unavailable. <button className="pill-btn" type="button" onClick={onRetry}>Retry listings</button></p> :
+            <p>{listed ? "Only linked listings. Arrange your days and track operator quotes. No live rates or bookings." :
+              "Extended India planner with budget estimates and community suggestions. Choose a listed city above for official sources."}</p>}
+          {guide?.country === "India" && <label><input type="checkbox" checked={extended}
+            onChange={e => setExtended(e.target.checked)}/> Use extended India planner with estimates and trip tools</label>}
+        </div>
         <div className="form-grid">
           {/* Starting Location */}
           <div className="form-group">
@@ -162,6 +172,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
               ref={originInputRef}
               className="input-box"
               type="text"
+              maxLength={120}
               value={startingLocation}
               onChange={(e) => setStartingLocation(e.target.value)}
               placeholder="e.g. Mumbai, Delhi, Bengaluru"
@@ -191,6 +202,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
               id="destination-input"
               className="input-box"
               type="text"
+              maxLength={120}
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
               placeholder="e.g. Udaipur, Goa, Jaipur, Kerala, Manali"
@@ -205,7 +217,8 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
                   className={`pill-btn ${destination === dest.name ? "active" : ""}`}
                   onClick={() => {
                     setDestination(dest.name);
-                    setBudget(dest.defaultBudget);
+                    setExtended(false);
+                    setBudget(currency === "INR" ? dest.defaultBudget : Math.round(dest.defaultBudget / USD_TO_INR));
                   }}
                 >
                   {dest.name.split(",")[0].split(" ")[0]}
@@ -223,21 +236,29 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
               id="departure-date"
               className="input-box"
               type="date"
+              min={today}
               value={departureDate}
-              onChange={(e) => setDepartureDate(e.target.value)}
+              onChange={(e) => {
+                const date = e.target.value;
+                setDepartureDate(date);
+                if (date && (returnDate < date || tripDays(date, returnDate) > 30)) {
+                  setReturnDate(shiftDate(date, durationDays >= 1 && durationDays <= 30 ? durationDays - 1 : 3));
+                }
+              }}
               required
             />
           </div>
 
           <div className="form-group">
             <label className="form-label" htmlFor="return-date">
-              <Calendar size={15} color="var(--accent-amber)" /> Return Date ({durationDays} Days)
+              <Calendar size={15} color="var(--accent-amber)" /> Return Date {durationDays >= 1 && `(${durationDays} days · ${durationDays - 1} nights)`}
             </label>
             <input
               id="return-date"
               className="input-box"
               type="date"
-              min={departureDate}
+              min={departureDate || today}
+              max={shiftDate(departureDate, 29)}
               value={returnDate}
               onChange={(e) => setReturnDate(e.target.value)}
               required
@@ -251,11 +272,11 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
             </label>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.75rem" }}>
               <div style={{ background: "rgba(15, 22, 36, 0.8)", padding: "0.6rem 0.85rem", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
-                <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Adults (12+ yrs)</div>
+                <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Adults (12–59 yrs)</div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.25rem" }}>
-                  <button type="button" className="pill-btn" aria-label="Remove one adult" onClick={() => setAdults(Math.max(1, adults - 1))}>-</button>
+                  <button type="button" className="pill-btn" aria-label="Remove one adult" onClick={() => setAdults(Math.max(seniors ? 0 : 1, adults - 1))}>-</button>
                   <span style={{ fontWeight: 700, fontSize: "1rem" }}>{adults}</span>
-                  <button type="button" className="pill-btn" aria-label="Add one adult" onClick={() => setAdults(adults + 1)}>+</button>
+                  <button type="button" className="pill-btn" disabled={totalTravelers >= 50} aria-label="Add one adult" onClick={() => setAdults(adults + 1)}>+</button>
                 </div>
               </div>
 
@@ -264,16 +285,16 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.25rem" }}>
                   <button type="button" className="pill-btn" aria-label="Remove one child" onClick={() => setChildren(Math.max(0, children - 1))}>-</button>
                   <span style={{ fontWeight: 700, fontSize: "1rem" }}>{children}</span>
-                  <button type="button" className="pill-btn" aria-label="Add one child" onClick={() => setChildren(children + 1)}>+</button>
+                  <button type="button" className="pill-btn" disabled={totalTravelers >= 50} aria-label="Add one child" onClick={() => setChildren(children + 1)}>+</button>
                 </div>
               </div>
 
               <div style={{ background: "rgba(15, 22, 36, 0.8)", padding: "0.6rem 0.85rem", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)" }}>
                 <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>Seniors (60+ yrs)</div>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.25rem" }}>
-                  <button type="button" className="pill-btn" aria-label="Remove one senior" onClick={() => setSeniors(Math.max(0, seniors - 1))}>-</button>
+                  <button type="button" className="pill-btn" aria-label="Remove one senior" onClick={() => setSeniors(Math.max(adults ? 0 : 1, seniors - 1))}>-</button>
                   <span style={{ fontWeight: 700, fontSize: "1rem" }}>{seniors}</span>
-                  <button type="button" className="pill-btn" aria-label="Add one senior" onClick={() => setSeniors(seniors + 1)}>+</button>
+                  <button type="button" className="pill-btn" disabled={totalTravelers >= 50} aria-label="Add one senior" onClick={() => setSeniors(seniors + 1)}>+</button>
                 </div>
               </div>
             </div>
@@ -294,8 +315,8 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
                   // Convert the typed budget so switching currency keeps roughly the same amount
                   // (approximate rate; the backend uses the same fixed rate).
                   const amount = Number(budget) || 0;
-                  if (next === "USD" && currency === "INR") setBudget(Math.max(20, Math.round(amount / USD_TO_INR / 10) * 10));
-                  if (next === "INR" && currency === "USD") setBudget(Math.max(1000, Math.round((amount * USD_TO_INR) / 500) * 500));
+                  if (next === "USD" && currency === "INR") setBudget(Math.max(0.01, Math.round(amount / USD_TO_INR * 100) / 100));
+                  if (next === "INR" && currency === "USD") setBudget(Math.round(amount * USD_TO_INR * 100) / 100);
                   setCurrency(next);
                 }}
               >
@@ -306,8 +327,8 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
                 id="budget-input"
                 className="input-box"
                 type="number"
-                min={currency === "USD" ? 20 : 1000}
-                step={currency === "USD" ? 10 : 500}
+                min="0.01"
+                step="0.01" max={1000000000}
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
                 placeholder="Budget limit for all travelers"
@@ -316,7 +337,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
             </div>
           </div>
 
-          <div className="form-group">
+          {!listed && <div className="form-group">
             <label className="form-label" htmlFor="transport-select">
               <Train size={15} color="var(--accent-cyan)" /> Preferred Intercity Mode
             </label>
@@ -327,11 +348,11 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
               onChange={(e) => setTransportMode(e.target.value)}
             >
               <option value="Train">Train (Indian Railways - Sleeper / 3AC / 2AC)</option>
-              <option value="Flight">Flight (Fastest Domestic Air)</option>
+              <option value="Flight">Domestic flight</option>
               <option value="Bus">Intercity AC Sleeper Bus (Volvo / BharatBenz)</option>
               <option value="Self-Drive">Self-Drive / Outstation Cab</option>
             </select>
-          </div>
+          </div>}
 
           {/* Food Preferences & Accessibility */}
           <div className="form-group">
@@ -343,7 +364,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
               value={foodPreference}
               onChange={(e) => setFoodPreference(e.target.value)}
             >
-              <option value="Pure Vegetarian (Jain Available)">Pure Vegetarian (Jain Options Available)</option>
+              <option value="Vegetarian / Jain requested">Vegetarian / Jain requested</option>
               <option value="Authentic Regional Cuisine & Thalis">Authentic Regional Specialities & Thalis</option>
               <option value="Non-Vegetarian & Seafood">Non-Vegetarian & Coastal / Meat Specialities</option>
               <option value="Multi-Cuisine / Flexible">Multi-Cuisine / Flexible</option>
@@ -411,6 +432,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
           </div>
         </div>
 
+        {!listed && <>
         {/* Travel Style Selector */}
         <div style={{ marginBottom: "1.5rem" }}>
           <label className="form-label" style={{ marginBottom: "0.75rem" }}>
@@ -468,17 +490,18 @@ export default function TripForm({ onSubmit, isLoading, initialDestination }) {
           </div>
         </div>
 
+        </>}
         {/* Submit */}
         <button
           type="submit"
           className="btn-primary"
           id="generate-plan-btn"
-          disabled={isLoading}
+          disabled={isLoading || !catalog || !destination.trim() || !startingLocation.trim()}
         >
           {isLoading ? (
             <>
               <Loader2 size={20} className="spin" style={{ animation: "spin 1s linear infinite" }} />
-              Agent Researching Real Data & Calculating...
+              Preparing your itinerary…
             </>
           ) : (
             <>

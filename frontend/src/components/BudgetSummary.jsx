@@ -7,8 +7,7 @@ import {
   Compass,
   ShieldAlert,
   Info,
-  DollarSign,
-} from "lucide-react";
+  } from "lucide-react";
 
 export default function BudgetSummary({ budgetSummary, currency, travelers }) {
   if (!budgetSummary) return null;
@@ -27,7 +26,6 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
   const percentUsed =
     user_budget > 0 ? Math.round((total_estimated / user_budget) * 100) : 100;
   const barWidth = Math.min(100, percentUsed);
-  // Plans aim for ±10% of the budget (e.g. 90,000-110,000 on 1,00,000).
   const overBudget = variance < 0;
   const underUsed = is_within_budget && percentUsed < 90;
 
@@ -38,6 +36,7 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
     { label: "Intercity Travel", value: breakdown.intercity_transport, icon: Compass, color: "#8b5cf6" },
     { label: "Activities & Entry", value: breakdown.activities, icon: Wallet, color: "#f59e0b" },
     { label: "Contingency Fund (5%)", value: breakdown.contingency_fund, icon: ShieldAlert, color: "#10b981" },
+    ...(breakdown.unexpected ? [{ label: "Unexpected expenses", value: breakdown.unexpected, icon: Wallet, color: "#A9523A" }] : []),
   ];
 
   return (
@@ -87,11 +86,6 @@ export default function BudgetSummary({ budgetSummary, currency, travelers }) {
                 : `${underUsed ? "Unused" : "Surplus"}: +${variance?.toLocaleString()} ${currency}`}
             </span>
           </div>
-          {user_budget > 0 && (
-            <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginTop: "0.35rem" }}>
-              Target range (±10%): {Math.round(user_budget * 0.9).toLocaleString()} – {Math.round(user_budget * 1.1).toLocaleString()} {currency}
-            </div>
-          )}
         </div>
 
         {/* Status Message */}

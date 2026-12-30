@@ -1,4 +1,5 @@
 import time
+import math
 import requests
 from typing import Dict, Any, Optional
 from .base_provider import BaseTravelProvider
@@ -25,8 +26,9 @@ class WeatherProvider(BaseTravelProvider):
         Fetches current weather and climate conditions.
         """
         cache_key = f"{round(lat,2)}_{round(lon,2)}"
-        if cache_key in self._cache and not force_refresh:
-            return self._cache[cache_key]
+        cached = self._cache.get(cache_key)
+        if cached and not force_refresh and time.time() - cached["_fetched"] < 900:
+            return cached["value"]
 
         params = {
             "latitude": round(lat, 4),
@@ -34,7 +36,7 @@ class WeatherProvider(BaseTravelProvider):
             "current_weather": True,
             "hourly": ["precipitation_probability", "precipitation", "weather_code"],
             "daily": ["temperature_2m_max", "temperature_2m_min", "precipitation_probability_max"],
-            "timezone": "Asia/Kolkata"
+            "timezone": "auto"
         }
 
         try:
@@ -42,8 +44,10 @@ class WeatherProvider(BaseTravelProvider):
             if res.status_code == 200:
                 data = res.json()
                 current = data.get("current_weather", {})
-                temp = current.get("temperature", 28.0)
-                code = current.get("weathercode", 0)
+                temp = current["temperature"]
+                code = current["weathercode"]
+                if not math.isfinite(temp) or not current.get("time"):
+                    raise ValueError("Incomplete weather data")
                 
                 condition = self._interpret_weather_code(code)
                 advisory = self._generate_advisory(temp, condition, destination_name)
@@ -68,7 +72,7 @@ class WeatherProvider(BaseTravelProvider):
                     "destination": destination_name,
                     "current_temperature_c": temp,
                     "condition": condition,
-                    "wind_speed_kmh": current.get("windspeed", 10),
+                    "wind_speed_kmh": current.get("windspeed"),
                     "advisory": advisory,
                     "provider": "Open-Meteo Live Forecast",
                     "checked_at": checked_at,
@@ -76,26 +80,13 @@ class WeatherProvider(BaseTravelProvider):
                     "precipitation_mm": precipitation_mm,
                     "rain_risk": rain_risk,
                 }
-                self._cache[cache_key] = result
+                self._cache[cache_key] = {"_fetched": time.time(), "value": result}
                 return result
         except Exception as e:
             print(f"[WeatherProvider] Live weather lookup error: {e}")
 
-        # Fallback seasonal summary
-        result = {
-            "status": "success",
-            "destination": destination_name,
-            "current_temperature_c": 28.0,
-            "condition": "Pleasant / Clear",
-            "advisory": f"Comfortable travel climate expected in {destination_name}. Light cotton wear recommended during day and mild jacket in late evenings.",
-            "provider": "Seasonal Climatology Benchmark",
-            "checked_at": None,
-            "precipitation_probability": None,
-            "precipitation_mm": None,
-            "rain_risk": False,
-        }
-        self._cache[cache_key] = result
-        return result
+        return {"status": "unavailable", "condition": "Unavailable", "checked_at": None,
+                "advisory": "Check the local forecast before travelling."}
 
     def _interpret_weather_code(self, code: int) -> str:
         if code == 0:
@@ -106,9 +97,9 @@ class WeatherProvider(BaseTravelProvider):
             return "Misty / Foggy"
         elif code in [51, 53, 55, 61, 63, 65]:
             return "Light to Moderate Rain"
-        elif code in [80, 81, 82, 95, 96]:
+        elif code in [80, 81, 82, 95, 96, 99]:
             return "Thunderstorm / Heavy Showers"
-        return "Pleasant"
+        return "Conditions unclassified"
 
     def _generate_advisory(self, temp: float, condition: str, dest: str) -> str:
         tips = []
@@ -117,7 +108,7 @@ class WeatherProvider(BaseTravelProvider):
         elif temp <= 16:
             tips.append("Chilly mornings and evenings. Pack a fleece jacket, warm shawl, and comfortable walking shoes.")
         else:
-            tips.append("Optimal sightseeing weather. Ideal for walking tours, boat rides, and outdoor photography.")
+            tips.append("Check the forecast before outdoor activities.")
 
         if "Rain" in condition or "Thunderstorm" in condition:
             tips.append("Carry an umbrella or light raincoat for outdoor sightseeing.")
@@ -141,7 +132,7 @@ class WeatherProvider(BaseTravelProvider):
             res = requests.get(self.base_url, params={
                 "latitude": round(lat, 4), "longitude": round(lon, 4),
                 "hourly": "temperature_2m,precipitation_probability,weather_code",
-                "timezone": "Asia/Kolkata", "forecast_days": days,
+                "timezone": "auto", "forecast_days": days,
             }, headers=self.headers, timeout=self.timeout)
             if res.status_code == 200:
                 h = res.json().get("hourly", {})
@@ -158,7 +149,7 @@ class WeatherProvider(BaseTravelProvider):
         try:
             res = requests.get("https://air-quality-api.open-meteo.com/v1/air-quality", params={
                 "latitude": round(lat, 4), "longitude": round(lon, 4),
-                "hourly": "us_aqi", "timezone": "Asia/Kolkata", "forecast_days": 5,
+                "hourly": "us_aqi", "timezone": "auto", "forecast_days": 5,
             }, headers=self.headers, timeout=self.timeout)
             if res.status_code == 200:
                 h = res.json().get("hourly", {})

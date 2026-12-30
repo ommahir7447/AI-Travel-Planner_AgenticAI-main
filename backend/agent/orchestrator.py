@@ -13,8 +13,7 @@ if backend_dir not in sys.path:
 
 from config import Config
 from tools.budget_tools import (
-    estimate_trip_expenses, validate_budget_constraint, blend_style_rates, rates_at_level,
-    style_for_level, STYLE_RATES, STYLE_ORDER, MAX_STYLE_LEVEL,
+    estimate_trip_expenses, validate_budget_constraint, blend_style_rates, STYLE_RATES,
 )
 from tools.travel_tools import get_destination_insights
 from tools.safety_tools import get_safety_info
@@ -150,7 +149,7 @@ class TravelAgentOrchestrator:
         trace.append({
             "step": 1,
             "phase": "PERCEPTION & ROUTE DISCOVERY",
-            "action": f"Geocoding '{starting_location}' and '{destination}' via OpenStreetMap",
+            "action": f"Geocoding '{starting_location}' and '{destination}' via local guides or OpenStreetMap",
             "thought": f"Understanding trip geography: resolving distance, coordinates, and state jurisdiction for {starting_location} -> {destination}."
         })
         dest_geo = self.pm.geocoding.geocode(destination)
@@ -176,8 +175,8 @@ class TravelAgentOrchestrator:
         trace.append({
             "step": 2,
             "phase": "DESTINATION RESEARCH & LIVE SENSING",
-            "action": f"Querying OSRM road distance, Open-Meteo weather, and verified attractions for {dest_display}",
-            "thought": "Retrieving real travel data: intercity transit options, current weather, and verified named attractions."
+            "action": f"Querying OSRM road distance, Open-Meteo weather, and attraction suggestions for {dest_display}",
+            "thought": "Retrieving real travel data: intercity transit options, current weather, and named attractions."
         })
         research = self.pm.research_destination_and_route(
             origin_city=origin_display,
@@ -186,19 +185,24 @@ class TravelAgentOrchestrator:
             travelers=travelers,
             currency=currency,
             transport_mode=transport_mode,
-            focus_place=destination
+            focus_place=destination, dest_geo=dest_geo, origin_geo=origin_geo
         )
         weather_info = research.get("weather", {})
         transit_info = research.get("transit_options", {})
-        road_km = transit_info.get("road_distance_km", 0) if transit_info else 0
+        if not transit_info:
+            raise LocationNotFoundError("Route data unavailable. Please retry.")
+        road_km = transit_info["road_distance_km"]
         same_area = road_km < 25
         if same_area:
             # Origin and destination are the same city: there is no intercity journey to pay for.
+            transit_info = None
             include_intercity = False
             budget_inclusions["intercity_transit"] = False
             transport_mode = "Local only (same city)"
         nearby_gems = gems_near(dest_geo["lat"], dest_geo["lon"], exclude_name=dest_display)
-        trace[-1]["result"] = f"Retrieved road distance: {road_km} km{' (same city: intercity transit excluded)' if same_area else ''}. Weather: {weather_info.get('current_temperature_c')}°C ({weather_info.get('condition')}). Found {len(research.get('attractions', []))} verified attractions, {len(research.get('hotels', []))} hotels, {len(research.get('restaurants', []))} restaurants and {len(nearby_gems)} underrated hidden gem(s) within reach."
+        weather_status = (f"{weather_info['current_temperature_c']}°C ({weather_info['condition']})"
+                          if weather_info.get("status") == "success" else "unavailable")
+        trace[-1]["result"] = f"Retrieved road distance: {road_km} km{' (same city: intercity transit excluded)' if same_area else ''}. Weather: {weather_status}. Found {len(research.get('attractions', []))} attraction suggestions, {len(research.get('hotels', []))} hotels, {len(research.get('restaurants', []))} restaurants and {len(nearby_gems)} underrated hidden gem(s) within reach."
 
         # ----------------------------------------------------
         # Step 3: DETERMINISTIC EXPENSE CALCULATION (ACTION)
@@ -324,69 +328,11 @@ class TravelAgentOrchestrator:
             style_label = f"{current_style} style{', trimmed' if current_rates else ''}"
             trace[-1]["result"] = f"New total is {currency} {total_estimated:,} ({style_label}, {current_mode}). Validation: {val['status']} - {val['message']}"
 
-        # Under-used budget: the plan is far cheaper than what the traveller set aside.
-        # Raise stay / dining / activity rates along Budget -> Moderate -> Luxury -> premium
-        # luxury until the total lands just under the budget, inside the ±10% target range.
-        if val.get("under_utilized"):
-            style_now = current_style.title() if current_style.title() in STYLE_ORDER else "Moderate"
-            start_level = float(STYLE_ORDER.index(style_now))
-
-            def _total_at(level: float) -> float:
-                return _estimate(style_for_level(level), current_mode, rates_at_level(level))["total_estimated_cost"]
-
-            lo, hi = start_level, MAX_STYLE_LEVEL
-            if _total_at(hi) <= budget:
-                lo = hi  # even the top premium rates fit: take them
-            else:
-                for _ in range(20):  # binary search for the highest level that still fits the budget
-                    mid = (lo + hi) / 2
-                    if _total_at(mid) <= budget:
-                        lo = mid
-                    else:
-                        hi = mid
-
-            if lo > start_level:
-                was_revised = True
-                revision_round += 1
-                new_rates = rates_at_level(lo)
-                new_style = style_for_level(lo)
-                is_full_tier = new_rates == STYLE_RATES[new_style]
-                if is_full_tier:
-                    target_label = new_style
-                elif lo > 2:
-                    target_label = "premium Luxury"
-                elif new_style == style_now:
-                    target_label = f"higher {new_style}-tier"
-                else:
-                    target_label = f"{new_style}-level"
-                trace.append({
-                    "step": len(trace) + 1,
-                    "phase": "AUTONOMOUS REVISION LOOP",
-                    "action": (f"Revision {revision_round}: upgrading from {style_now} to "
-                               f"{target_label} rates "
-                               f"(stay {currency} {new_rates['stay_per_night']:,}/night, food {currency} {new_rates['food_per_adult_day']:,}/person/day), "
-                               "then re-invoking 'estimate_trip_expenses' and 'validate_budget_constraint'"),
-                    "thought": (f"The plan uses only {val.get('percent_of_budget')}% of the budget. "
-                                "The traveller set aside more, so spend it on better stays, dining and experiences instead of leaving it unused."),
-                })
-                current_style = new_style
-                current_rates = None if is_full_tier else new_rates
-                expenses = _estimate(current_style, current_mode, current_rates)
-                total_estimated = expenses["total_estimated_cost"]
-                val = validate_budget_constraint(estimated_total=total_estimated, user_budget=budget, currency=currency)
-                trace[-1]["result"] = f"New total is {currency} {total_estimated:,} ({current_style} style, {current_mode}). Validation: {val['status']} - {val['message']}"
-            if val.get("under_utilized"):
-                trace.append({
-                    "step": len(trace) + 1,
-                    "phase": "AUTONOMOUS REVISION LOOP",
-                    "action": "No further upgrade levers available (top premium Luxury rates already applied, or the upgradable costs are excluded from the budget)",
-                    "thought": f"The plan still uses only {val.get('percent_of_budget')}% of the budget. Reporting the unused amount honestly instead of inventing costs.",
-                    "result": "Returning the best available plan with the remaining budget shown as unused."
-                })
-
         # Keep only hotels whose nightly rate fits the stay rate the budget was built on,
         # so the plan never recommends a ₹10,000 haveli on a ₹1,300/night budget.
-        if expenses["breakdown"]["stay"] > 0:
+        if duration == 1:
+            research["hotels"] = []
+        elif expenses["breakdown"]["stay"] > 0:
             research["hotels"] = self._hotels_matching_rate(
                 research.get("hotels", []), expenses["rates_basis"]["stay_per_night"]
             )
@@ -398,14 +344,14 @@ class TravelAgentOrchestrator:
         trace.append({
             "step": step_num,
             "phase": "SYNTHESIS & REPORTING",
-            "action": "Assembling verified attractions, hotels, dining spots, and travel timeline",
-            "thought": ("All constraints verified. " if val["is_valid"] else "Budget could not be met; proceeding with the cheapest plan flagged as over budget. ") + "Generating practical day-by-day itinerary using real research data.",
-            "result": "Complete structured travel plan generated with genuine named places, verified links, and cost grounding."
+            "action": "Assembling attraction suggestions, hotels, dining spots, and travel timeline",
+            "thought": ("Budget checked. " if val["is_valid"] else "Budget could not be met; proceeding with the cheapest plan flagged as over budget. ") + "Generating practical day-by-day itinerary using real research data.",
+            "result": "Complete structured travel plan generated with genuine named places, map links, and cost grounding."
         })
 
         # Generate enriched itinerary using real research data
         itinerary_data = None
-        if self.has_api_key and self.client:
+        if self.has_api_key and self.client and len(research["attractions"]) >= duration * 3 and research["restaurants"]:
             try:
                 itinerary_data = self._generate_with_gemini(
                     user_request=user_request,
@@ -418,13 +364,13 @@ class TravelAgentOrchestrator:
             except Exception as e:
                 print(f"[Warning] Gemini generation error: {e}. Using deterministic synthesis.")
 
-        if itinerary_data and itinerary_data.get("itinerary"):
+        if self._grounded(itinerary_data, research, duration):
             itinerary_source = f"Gemini LLM ({itinerary_data.pop('_model_used', Config.DEFAULT_MODEL)})"
             # Gemini returns place names only; add the same Google Maps links the deterministic builder provides.
             for day in itinerary_data["itinerary"]:
                 for slot in ("morning", "afternoon", "evening"):
                     s = day.get(slot)
-                    if isinstance(s, dict) and s.get("place_to_visit") and not s.get("map_url"):
+                    if s.get("place_to_visit"):
                         q = urllib.parse.quote(f"{s['place_to_visit']}, {dest_display}, India")
                         s["map_url"] = f"https://www.google.com/maps/search/?api=1&query={q}"
         else:
@@ -450,22 +396,12 @@ class TravelAgentOrchestrator:
             has_children=children > 0
         )
 
-        weather_temp = weather_info.get("current_temperature_c", 26)
-        if weather_temp > 30:
-            weather_type = "hot_sunny"
-        elif weather_temp < 15:
-            weather_type = "cold_mountain"
-        elif "rain" in weather_info.get("condition", "").lower():
-            weather_type = "rainy_monsoon"
-        else:
-            weather_type = "mild_pleasant"
-
         packing_list = generate_packing_list(
             destination=dest_display,
             duration_days=duration,
             travel_style=current_style,
             interests=interests,
-            weather_data=weather_info,
+            weather_data=weather_info if weather_info.get("status") == "success" else None,
             has_children=children > 0,
             has_seniors=seniors > 0,
             accessibility=accessibility
@@ -494,9 +430,10 @@ class TravelAgentOrchestrator:
             "seniors": seniors,
             "travel_style": current_style,
             "transport_mode": current_mode,
-            "requested_transport_mode": transport_mode,
+            "requested_transport_mode": user_request.get("transport_mode", "Train"),
             "intercity_mode_used": expenses.get("intercity_mode_used", ""),
             "food_preference": food_preference,
+            "accessibility": accessibility, "interests": interests,
             "was_revised_by_agent": was_revised,
             "itinerary_source": itinerary_source,
             "currency": display_currency,
@@ -544,8 +481,8 @@ class TravelAgentOrchestrator:
                 "budget_status_message": validation["message"],
             }
 
-        def conv(v: float) -> int:
-            return round(v / fx_rate)
+        def conv(v: float) -> float:
+            return round(v / fx_rate, 2)
 
         total = conv(total_inr)
         disp_val = validate_budget_constraint(estimated_total=total, user_budget=display_budget, currency=display_currency)
@@ -564,6 +501,41 @@ class TravelAgentOrchestrator:
             "per_person_cost": round(total / max(1, travelers)),
             "budget_status_message": disp_val["message"],
         }
+
+    @staticmethod
+    def _grounded(candidate, research, duration):
+        """Reject incomplete model output, invented venues and repeated sights, including cache hits."""
+        if not isinstance(candidate, dict):
+            return False
+        days = candidate.get("itinerary")
+        if not isinstance(days, list) or len(days) != duration:
+            return False
+        if any(not isinstance(candidate.get(k, ""), str) for k in ("summary", "transit_advice")):
+            return False
+        sights = {p["name"].casefold() for p in research["attractions"]}
+        restaurants = {p["name"].casefold() for p in research["restaurants"]}
+        for i, day in enumerate(days, 1):
+            if not isinstance(day, dict) or day.get("day") != i:
+                return False
+            if any(not isinstance(day.get(k, ""), str) for k in ("title", "insider_tip")):
+                return False
+            for key in ("morning", "afternoon", "evening"):
+                slot = day.get(key)
+                if not isinstance(slot, dict) or not all(isinstance(v, str) for v in slot.values()):
+                    return False
+                name = slot.get("place_to_visit", "").casefold()
+                if name not in sights:
+                    return False
+                sights.remove(name)
+            meals = day.get("meals")
+            if not isinstance(meals, dict):
+                return False
+            for meal in meals.values():
+                if not isinstance(meal, dict) or not all(isinstance(v, str) for v in meal.values()):
+                    return False
+                if meal.get("restaurant", "").casefold() not in restaurants:
+                    return False
+        return True
 
     def _generate_with_gemini(
         self,
@@ -685,7 +657,7 @@ free-time blocks (rest, local market walk, food trail) instead of repeating plac
         # Include the researched places, so better research data never gets an old itinerary back.
         cache_key = json.dumps([destination, origin, duration, travelers, travel_style, transport_mode,
                                 food_preference, expenses["total_estimated_cost"],
-                                real_attractions, real_hotels], ensure_ascii=False)
+                                real_attractions, real_hotels, research["restaurants"], user_request.get("interests")], ensure_ascii=False)
         cached = _GEMINI_CACHE.get(cache_key)
         if cached:
             print("[Orchestrator] Reusing cached Gemini itinerary for this exact trip")
@@ -804,7 +776,7 @@ free-time blocks (rest, local market walk, food trail) instead of repeating plac
                 "time": time,
                 "place_to_visit": place.get("name"),
                 "activity": place.get("activity") or place.get("why_visit"),
-                "ticket_cost": place.get("entrance_fee", "Free"),
+                "ticket_cost": place.get("entrance_fee", "Check fee"),
                 "how_to_reach": how_to_reach,
                 "cost_tier": place.get("cost_tier", default_tier),
                 "map_url": place.get("map_url"),
@@ -893,7 +865,7 @@ free-time blocks (rest, local market walk, food trail) instead of repeating plac
             })
 
         return {
-            "summary": f"A comprehensive {duration}-day research-backed itinerary for {dest} featuring verified attractions, hand-picked hotels, and authentic regional dining.",
+            "summary": f"A {duration}-day itinerary for {dest}. Confirm access, dietary needs and prices before travel.",
             "transit_advice": research.get("local_transport_advice", "Autorickshaws and app cabs are widely available."),
             "itinerary": itinerary
         }
@@ -906,29 +878,31 @@ free-time blocks (rest, local market walk, food trail) instead of repeating plac
         msg_lower = user_message.lower()
         
         if any(w in msg_lower for w in ["cheaper", "reduce", "cut budget", "less money", "save", "15%"]):
-            revised_request = {
-                "destination": current_plan.get("destination", "Udaipur"),
-                "starting_location": current_plan.get("starting_location", "Mumbai"),
-                "duration_days": current_plan.get("duration_days", 4),
-                "travelers": current_plan.get("travelers", 2),
-                "total_budget": float(current_plan.get("budget_summary", {}).get("total_estimated", 20000)) * 0.85,
-                "currency": current_plan.get("currency", "INR"),
+            from validation import validate_plan
+            summary = current_plan["budget_summary"]
+            revised_request = validate_plan({
+                **{k: current_plan[k] for k in (
+                    "destination", "starting_location", "duration_days", "travelers", "adults",
+                    "children", "seniors", "currency", "food_preference", "accessibility", "interests",
+                ) if k in current_plan},
+                "total_budget": max(0.01, round(float(summary["user_budget"]) * 0.85, 2)),
+                "budget_inclusions": summary.get("inclusions") or {},
                 "travel_style": "Budget",
-                "transport_mode": "Train",
-                "food_preference": current_plan.get("food_preference", "Vegetarian"),
-                "include_intercity_transit": True
-            }
+                "transport_mode": current_plan.get("requested_transport_mode", "Train")
+            })
+            for key in ("departure_date", "return_date"):
+                revised_request[key] = current_plan.get(key, "")
             new_plan = self.plan_trip(revised_request)
             return {
                 "status": "success",
-                "reply": f"I've re-planned your trip with a 15% lower budget ceiling. Shifted accommodation to verified budget stays and prioritized train Sleeper/3AC. Total estimated cost is now reduced to {new_plan['currency']} {new_plan['budget_summary']['total_estimated']:,}.",
+                "reply": f"I've re-planned your trip with a 15% lower budget ceiling. The new estimate is {new_plan['currency']} {new_plan['budget_summary']['total_estimated']:,}.",
                 "updated_plan": new_plan
             }
 
         if any(w in msg_lower for w in ["veg", "vegetarian", "jain", "pure veg"]):
             return {
                 "status": "success",
-                "reply": f"For {current_plan.get('destination')}, I have highlighted pure vegetarian dining options with Jain food availability (e.g., traditional unlimited thali halls like Natraj / Traditional Khana in Udaipur, or LMB / Rawat in Jaipur).",
+                "reply": "Dietary options are unconfirmed. Ask the restaurant directly about ingredients, Jain preparation and shared equipment before ordering.",
                 "updated_plan": None
             }
 
@@ -942,7 +916,7 @@ free-time blocks (rest, local market walk, food trail) instead of repeating plac
         # General travel assistance advice
         return {
             "status": "success",
-            "reply": f"I've analyzed your travel inquiry: '{user_message}'. For your {current_plan.get('destination')} trip, all transit distances, weather conditions, and verified attractions are actively factored in. How else can I assist with your itinerary?",
+            "reply": f"I've analyzed your travel inquiry: '{user_message}'. For your {current_plan.get('destination')} trip, all transit distances, weather conditions, and attraction suggestions are actively factored in. How else can I assist with your itinerary?",
             "updated_plan": None
         }
 

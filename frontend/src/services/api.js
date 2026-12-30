@@ -1,50 +1,52 @@
+function fetchApi(url, options = {}) {
+  return fetch(url, { signal: AbortSignal.timeout(45000), ...options });
+}
+
 const configuredApiBase = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
-let activeApiBase = configuredApiBase || "/api";
+const activeApiBase = configuredApiBase || "/api";
 
 export async function checkBackendHealth() {
-  const candidateHosts = configuredApiBase
-    ? [configuredApiBase]
-    : ["/api", "http://127.0.0.1:5000/api", "http://localhost:5000/api"];
-
-  for (const host of candidateHosts) {
-    try {
-      const res = await fetch(`${host}/health`);
-      if (res.ok) {
-        activeApiBase = host;
-        return await res.json();
-      }
-    } catch {
-      // try next candidate
-    }
+  try {
+    const res = await fetchApi(`${activeApiBase}/health`, { signal: AbortSignal.timeout(10000) });
+    if (res.ok) return await res.json();
+  } catch {
+    // Cold starts are retried by the application.
   }
+  return { status: "offline" };
+}
 
-  return { status: "offline", error: "Backend server not responding on port 5000" };
+export async function getGuides(signal) {
+  const res = await fetchApi(`${activeApiBase}/guides`, { signal });
+  if (!res.ok) throw new Error("Directory unavailable");
+  const data = await res.json();
+  if (!Array.isArray(data.guides) || !data.guides.length) throw new Error("Incomplete directory");
+  return data;
 }
 
 export async function getPopularDestinations() {
   try {
-    const res = await fetch(`${activeApiBase}/destinations`);
+    const res = await fetchApi(`${activeApiBase}/destinations`);
     if (!res.ok) throw new Error("Failed to load destinations");
     return await res.json();
-  } catch (err) {
+  } catch {
     return { popular: [] };
   }
 }
 
 export async function searchDestinations(query) {
   try {
-    const res = await fetch(`${activeApiBase}/destinations/search?q=${encodeURIComponent(query)}`);
+    const res = await fetchApi(`${activeApiBase}/destinations/search?q=${encodeURIComponent(query)}`);
     if (!res.ok) return [];
     const data = await res.json();
     return data.results || [];
-  } catch (err) {
+  } catch {
     return [];
   }
 }
 
 export async function getTransitOptions(origin, destination, travelers = 2) {
   try {
-    const res = await fetch(`${activeApiBase}/transit-options`, {
+    const res = await fetchApi(`${activeApiBase}/transit-options`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ origin, destination, travelers }),
@@ -52,12 +54,14 @@ export async function getTransitOptions(origin, destination, travelers = 2) {
     if (!res.ok) return null;
     const data = await res.json();
     return data.transit || null;
-  } catch (err) {
+  } catch {
     return null;
   }
 }
 
 function handleApiError(err, fallbackMessage) {
+  if (err.name === "TimeoutError") return new Error("Request timed out. Please try again.");
+  if (err.name === "SyntaxError") return new Error("The planner returned an incomplete response. Please retry.");
   if (err.name === "TypeError" || (err.message && err.message.includes("fetch"))) {
     const message = import.meta.env.DEV
       ? "Backend server is offline on port 5000. Please start the Flask backend using 'python backend/app.py' or 'start.bat'."
@@ -67,17 +71,17 @@ function handleApiError(err, fallbackMessage) {
   return err instanceof Error ? err : new Error(fallbackMessage);
 }
 
-export async function planTripWithAgent(tripData) {
+export async function planTripWithAgent(tripData, signal) {
   try {
-    const res = await fetch(`${activeApiBase}/plan-trip`, {
+    const res = await fetchApi(`${activeApiBase}/plan-trip`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(tripData),
+      body: JSON.stringify(tripData), signal,
     });
 
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.message || "Failed to generate plan");
+    const data = await res.json().catch(() => null);
+    if (!res.ok || data?.status !== "success" || !Array.isArray(data.itinerary) || !data.itinerary.length) {
+      throw new Error(data?.message || "The planner could not return a complete trip. Please retry.");
     }
     return data;
   } catch (err) {
@@ -87,7 +91,7 @@ export async function planTripWithAgent(tripData) {
 
 export async function askAssistant(currentPlan, message) {
   try {
-    const res = await fetch(`${activeApiBase}/chat-assistant`, {
+    const res = await fetchApi(`${activeApiBase}/chat-assistant`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ current_plan: currentPlan, message }),
@@ -105,7 +109,7 @@ export async function askAssistant(currentPlan, message) {
 
 export async function solveRealtimeProblem(currentPlan, disruptionData) {
   try {
-    const res = await fetch(`${activeApiBase}/solve-problem`, {
+    const res = await fetchApi(`${activeApiBase}/solve-problem`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -126,7 +130,7 @@ export async function solveRealtimeProblem(currentPlan, disruptionData) {
 
 export async function getLiveWeather(destination) {
   try {
-    const res = await fetch(`${activeApiBase}/live-weather?destination=${encodeURIComponent(destination)}`);
+    const res = await fetchApi(`${activeApiBase}/live-weather?destination=${encodeURIComponent(destination)}`);
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.message || "Failed to check live weather");
@@ -139,7 +143,7 @@ export async function getLiveWeather(destination) {
 
 export async function getUniquenessReport() {
   try {
-    const res = await fetch(`${activeApiBase}/uniqueness-report`);
+    const res = await fetchApi(`${activeApiBase}/uniqueness-report`);
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.message || "Failed to fetch uniqueness report");
@@ -152,7 +156,7 @@ export async function getUniquenessReport() {
 
 export async function scanTripMode(currentPlan, simulate = null) {
   try {
-    const res = await fetch(`${activeApiBase}/trip-mode/scan`, {
+    const res = await fetchApi(`${activeApiBase}/trip-mode/scan`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ current_plan: currentPlan, ...(simulate ? { simulate } : {}) }),
@@ -174,7 +178,7 @@ export async function getNearbyEssentials({ lat, lon, destination }) {
     params.set("destination", destination);
   }
   try {
-    const res = await fetch(`${activeApiBase}/nearby-essentials?${params}`);
+    const res = await fetchApi(`${activeApiBase}/nearby-essentials?${params}`);
     const data = await res.json();
     if (!res.ok || data.status !== "success") throw new Error(data.message || "Could not find nearby essentials");
     return data;
@@ -185,7 +189,7 @@ export async function getNearbyEssentials({ lat, lon, destination }) {
 
 export async function getHiddenGems() {
   try {
-    const res = await fetch(`${activeApiBase}/hidden-gems`);
+    const res = await fetchApi(`${activeApiBase}/hidden-gems`);
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Could not load hidden gems");
     return data;

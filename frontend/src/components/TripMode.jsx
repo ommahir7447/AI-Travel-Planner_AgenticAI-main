@@ -58,9 +58,9 @@ export default function TripMode({ currentPlan, onPlanUpdate }) {
   // While Trip Mode is on, scan now, whenever the preview moment changes, and every 15 minutes.
   useEffect(() => {
     if (!active) return undefined;
-    runScan();
+    const initialScan = setTimeout(() => runScan(), 0);
     const id = setInterval(() => runScan(), SCAN_EVERY_MS);
-    return () => clearInterval(id);
+    return () => { clearTimeout(initialScan); clearInterval(id); };
   }, [active, simulateKey, runScan]);
 
   if (!currentPlan?.itinerary?.length) return null;

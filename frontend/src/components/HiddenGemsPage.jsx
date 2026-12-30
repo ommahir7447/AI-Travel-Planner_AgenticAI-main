@@ -11,7 +11,6 @@ export default function HiddenGemsPage({ initialState = "", onPickDestination, o
   const [category, setCategory] = useState("");
 
   const load = () => {
-    setError(null);
     getHiddenGems().then(setData).catch(() => setError("Couldn't load hidden gems. The planner service may still be starting."));
   };
 
@@ -74,7 +73,7 @@ export default function HiddenGemsPage({ initialState = "", onPickDestination, o
       {error && (
         <div className="glass-card error-alert" role="alert">
           <div className="error-message">{error}</div>
-          <button type="button" className="weather-button" onClick={load}>Try again</button>
+          <button type="button" className="weather-button" onClick={() => { setError(null); load(); }}>Try again</button>
         </div>
       )}
       {!data && !error && <p className="gems-count">Loading hidden gems…</p>}

@@ -34,7 +34,8 @@ class ProviderManager:
         travelers: int = 2,
         currency: str = "INR",
         transport_mode: str = "",
-        focus_place: str = ""
+        focus_place: str = "",
+        dest_geo=None, origin_geo=None
     ) -> Dict[str, Any]:
         """
         Executes end-to-end research for an Indian journey.
@@ -43,12 +44,12 @@ class ProviderManager:
         clean_origin = origin_city.strip() if origin_city else "Local"
 
         # 1. Geocode destination and origin
-        dest_geo = self.geocoding.geocode(clean_dest)
-        origin_geo = self.geocoding.geocode(clean_origin) if clean_origin.lower() != "local" else None
-
-        dest_lat = dest_geo["lat"] if dest_geo else 24.5854
-        dest_lon = dest_geo["lon"] if dest_geo else 73.7125
-        state = dest_geo.get("state", "India") if dest_geo else "India"
+        dest_geo = dest_geo or self.geocoding.geocode(clean_dest)
+        origin_geo = origin_geo or self.geocoding.geocode(clean_origin)
+        if not dest_geo or not origin_geo or any(g.get("country", "India") != "India" for g in (dest_geo, origin_geo)):
+            raise ValueError("Extended plans require two locations in India.")
+        dest_lat, dest_lon = dest_geo["lat"], dest_geo["lon"]
+        state = dest_geo["state"]
 
         # 2. Intercity Transit calculation if origin is specified and different from destination
         transit_research: Optional[Dict[str, Any]] = None
@@ -69,9 +70,6 @@ class ProviderManager:
 
         # 3. Live Weather & Climate Advisory
         weather_data = self.weather.get_weather(lat=dest_lat, lon=dest_lon, destination_name=clean_dest)
-
-        # 4. Wikipedia Destination Overview & Official Link
-        wiki_data = self.wikipedia.get_summary(clean_dest.split(",")[0].strip())
 
         # 5. Check Verified Indian Research Knowledge Base
         kb_data = get_destination_knowledge(clean_dest)
@@ -120,11 +118,9 @@ class ProviderManager:
             hotels = self.hotels.get_hotels(city=clean_dest.split(",")[0], travel_style=travel_style, travelers=travelers, currency=currency)
             # Only real, mapped restaurants; the itinerary uses honest generic meals for the rest.
             restaurants = osm_restaurants or []
-            must_try_foods = [
-                {"dish": f"Authentic Regional Thali of {state}", "description": "Traditional assortment of locally spiced lentils, breads, vegetables, and sweets.", "recommended_spot": "Local Heritage Market"}
-            ]
-            local_transport_advice = f"Autorickshaws, local city buses, and app-based cabs operate across {clean_dest}."
-            best_season = "October to March"
+            must_try_foods = []
+            local_transport_advice = "Check local transport with your accommodation before heading out."
+            best_season = "Check local conditions for your dates"
 
         # If the traveller named a landmark ("Statue of Unity, Kevadiya"), make sure the trip is
         # built around it: put it first in the attraction list.
@@ -138,7 +134,6 @@ class ProviderManager:
             "state": state,
             "coordinates": {"lat": dest_lat, "lon": dest_lon},
             "weather": weather_data,
-            "wikipedia": wiki_data,
             "transit_options": transit_research,
             "attractions": attractions,
             "hotels": hotels,

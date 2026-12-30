@@ -268,15 +268,10 @@ CITY_SAFETY_DATA: Dict[str, Dict[str, Any]] = {
 }
 
 def _find_city_data(destination: str) -> Dict[str, Any]:
-    """Fuzzy-match destination string to our city database."""
-    dest_lower = destination.lower()
-    # 1. First pass: exact city name or key match
+    """Never return another city's emergency contacts on a state or partial match."""
+    city = destination.split(",")[0].strip().casefold()
     for key, data in CITY_SAFETY_DATA.items():
-        if key in dest_lower or data["city"].lower() in dest_lower:
-            return data
-    # 2. Second pass: state match fallback
-    for key, data in CITY_SAFETY_DATA.items():
-        if data["state"].lower() in dest_lower and len(data["state"]) > 3:
+        if city in (key.casefold(), data["city"].casefold()):
             return data
     # Return a generic fallback
     return {
@@ -284,15 +279,11 @@ def _find_city_data(destination: str) -> Dict[str, Any]:
         "state": "India",
         "safety_rating": "Moderate",
         "safety_color": "amber",
-        "overall_note": f"{destination} is a popular tourist destination. Exercise normal urban travel precautions.",
+        "overall_note": "Local contacts are unavailable. Confirm details through local authorities.",
         "local_police_number": "100",
         "tourist_police_number": "1800-111-363",
-        "hospitals": [
-            {"name": "Nearest Government Hospital", "address": "City Centre", "phone": "108", "type": "Government", "emergency": True}
-        ],
-        "police_stations": [
-            {"name": "City Police Station", "address": "City Centre", "phone": "100"}
-        ],
+        "hospitals": [],
+        "police_stations": [],
         "health_advisory": "Drink sealed bottled water. Carry basic medicines. Stay hydrated.",
         "safety_tips": [
             "Always share your itinerary with a trusted contact.",

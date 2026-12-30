@@ -1,4 +1,4 @@
-# WanderAgent AI — Autonomous Research-Based Travel Planner for India
+# WanderAgent — India, Nepal and Bhutan
 ### *An Agentic AI Mini-Project with Real Data Providers, ReAct Self-Correction & Multi-Tool Orchestration*
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg?logo=python)](https://python.org)
@@ -10,18 +10,14 @@
 
 ---
 
-## Project Overview
+## Planning modes
 
-**WanderAgent AI** is a full-stack, autonomous travel planning application designed to demonstrate core **Agentic AI** principles for engineering mini-projects. Unlike standard AI chatbots that generate hallucinated or generic itineraries (such as *"visit local attractions"* or *"eat at local eateries"*), WanderAgent AI grounds every decision in **real, destination-specific research data for India**:
+Open [Explore places](https://wanderagent-web.vercel.app/#places) for the directory or [Plan a trip](https://wanderagent-web.vercel.app/#planner) to start from an Indian city.
 
-- **Real OpenStreetMap & OSRM Geocoding & Routing**: Live road distance, driving durations, and coordinates between Indian cities (e.g., Mumbai to Udaipur = 699.1 km, ~8.6 hrs).
-- **Indian Railways & Intercity Transit Fare Engine**: Realistic train fares across Sleeper, 3AC, and 2AC classes with direct **IRCTC** booking links, flight cost estimates with **Google Flights** links, and bus links.
-- **Live Weather via Open-Meteo API**: Real-time current temperatures, conditions, and travel weather advisories.
-- **Wikipedia REST Grounding**: Verified historical facts, monument descriptions, and official Wikipedia links for Indian attractions.
-- **Verified Hotel Comparison Engine**: Accurate price-per-night estimates, amenities, and direct search links on **Google Hotels** and **MakeMyTrip**.
-- **Authentic Dining & Sights**: Verified monuments with actual ticket fees, best visiting hours, and renowned local restaurants with Google Maps links.
+* **Listed guides** link each sight to a tourism authority and each stay or food venue to an operator. Check current transport connections, entry rules, opening times, rates and availability at the source. Enter confirmed group prices to track the budget. The directory is curated and has limited coverage.
+* **Extended India plans** combine mapped and editorial suggestions with modelled costs. Select this option on a listed Indian city or enter another Indian destination. The agent diagram below describes this mode only. Model output and community data require independent verification.
 
----
+See [system design and verification](SYSTEM_DESIGN.md) for API contracts, privacy, limitations, testing and release checks.
 
 ## Agentic AI Architecture: ReAct Loop & Self-Correction
 
@@ -31,7 +27,7 @@ The application implements a true **Reason + Act + Reflect (ReAct)** agentic loo
 flowchart TD
     A[User Input: Origin, Destination, Dates, Budget, Style] --> B[1. Perception & Research Gathering]
     B --> C[Fetch Live Geocoding, Distance, Weather & Transit]
-    C --> D[Retrieve Verified Sights, Hotels & Dining]
+    C --> D[Retrieve Suggested Sights, Hotels & Dining]
     D --> E[2. Reasoning & Drafting Plan]
     E --> F[Gemini 3.8 Flash ReAct Orchestrator]
     F --> G[3. Deterministic Budget Execution Tool]
@@ -39,7 +35,7 @@ flowchart TD
     H -- Exceeds Budget Ceiling --> I[4. Autonomous Reflection & Self-Correction]
     I --> J[Downgrade Hotel Tier / Swap Premium with Free Public Sights]
     J --> G
-    H -- Within Budget --> K[5. Verified Final Itinerary & Agent Trace]
+    H -- Within Budget --> K[5. Final Itinerary & Agent Trace]
 ```
 
 ### Key Agentic Behaviors Demonstrated
@@ -88,9 +84,9 @@ AgenticAI mini-project/
 │   │   ├── weather_provider.py  # Open-Meteo live weather & climate alerts
 │   │   ├── wikipedia_provider.py# Wikipedia REST API summaries & links
 │   │   ├── transit_provider.py  # Indian Railways / flight / bus fare engine
-│   │   ├── hotel_provider.py    # Verified hotel engine with booking links
+│   │   ├── hotel_provider.py    # Operator-linked accommodation directory
 │   │   ├── osm_places_provider.py# Overpass / OSM attractions & restaurants
-│   │   ├── india_destinations_kb.py# Verified Indian hub database
+│   │   ├── india_destinations_kb.py# Editorial Indian hub database
 │   │   └── provider_manager.py  # Unified research coordinator
 │   ├── tools/
 │   │   ├── __init__.py
@@ -179,42 +175,20 @@ npm run dev
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Health status and active LLM configuration |
-| `GET` | `/api/destinations` | Popular Indian destination presets |
-| `GET` | `/api/destinations/search?q=...` | Live geocoding search for Indian cities |
+| `GET` | `/api/destinations` | Popular destination presets |
+| `GET` | `/api/guides` | Reviewed places and travel links |
+| `GET` | `/api/destinations/search?q=...` | Local lookup of listed destinations |
 | `POST` | `/api/transit-options` | Intercity distance, train, flight, and bus estimates |
-| `POST` | `/api/plan-trip` | Executes the ReAct agent loop and returns the complete itinerary with safety, packing & eco data |
+| `POST` | `/api/plan-trip` | Returns a listed guide or an extended India plan |
 | `POST` | `/api/chat-assistant` | Follow-up conversational adjustments (budget revision, style changes) |
 | `POST` | `/api/solve-problem` | **Autonomous Real-Time Disruption Solver**: Dynamically mutates active itinerary and executes contingency tools |
 | `GET` | `/api/uniqueness-report` | **Uniqueness & Viva Inspector**: Empirical comparison matrix of Agentic AI vs ChatGPT wrappers |
 
 ---
 
-## Real-Time Problem Solving & On-Trip Contingency Engine
+## Extended India trip tools
 
-Unlike traditional static chatbots that only output generic text advice (*"Check with the station master"* or *"Take an umbrella"*), WanderAgent features an **Autonomous Real-Time Disruption Engine**:
-
-1. **Perceive & Triage**: Detects disruption type (Monsoon Rain, Transit Delay, Attraction Closure, Budget Shock, Medical Emergency, Tourist Scam).
-2. **Deterministic Tool Execution**:
-   - **Indoor Heritage Matching**: Queries verified indoor cultural alternatives in the same geographic radius.
-   - **Indian Emergency Network**: Retrieves verified 24x7 multi-specialty hospitals, police outposts, and SOS helplines (108, 100, 1800-111-363).
-   - **Budget Re-balancing**: Re-calculates daily spend targets, downgrades meals to celebrated thali hubs, and swaps commercial tours with free scenic ghats/promenades.
-3. **Dynamic State Mutation (Itinerary Surgery)**: Patches the active itinerary object in real-time, tagging modified slots with `Real-Time Co-Pilot Revision` badges and before-and-after rationale.
-4. **Immediate Action Protocol**: Dispatches actionable next steps with 1-click calling links and budget impact summaries.
-
----
-
-## Project Uniqueness: Agentic AI vs Standard LLMs (Viva Defense Matrix)
-
-| Dimension | Standard LLM / ChatGPT Wrapper | WanderAgent Agentic AI |
-| :--- | :--- | :--- |
-| **Financial Arithmetic** | Hallucinates costs, fails multi-category sums, splits person costs incorrectly. | 100% deterministic Python tools (`estimate_trip_expenses`) grounded in distance-based IRCTC rail fare structures. |
-| **Constraint Enforcement** | Blindly prints an expensive plan even when exceeding user budget. | **Autonomous ReAct Reflection Loop**: Detects budget violations and self-corrects tiers until mathematically valid. |
-| **Real-Time Contingencies** | Passive advice; trip plan remains broken. | **Dynamic State Mutation**: Rewrites and heals the active itinerary slots and rebalances finances live. |
-| **Data Grounding** | Vague phrases (*"visit local eateries"*). | Grounded in OpenStreetMap, OSRM routing, Open-Meteo climate alerts, and verified Indian monuments. |
-| **Emergency Net** | Generic disclaimer (*"consult a doctor"*). | Verified Indian hospital network (Govt + 24x7 Multi-Specialty), tourist police, and 1-click SOS dialers. |
-| **Sustainability** | None. | IPCC & ICAO-grounded carbon accounting (kg CO2), eco grades (A-E), and tree offset counters. |
-
----
+Trip Mode checks the forecast window for upcoming activities. Previews can substitute the current forecast for a future date and label this in their notes. The disruption tool can suggest schedule changes from a local list. Confirm access and costs directly. Recording an expense changes the total, while suggested savings remain separate. Local emergency information in this legacy mode is static and may be outdated.
 
 ## Security Best Practices
 

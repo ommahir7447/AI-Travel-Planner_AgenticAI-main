@@ -115,58 +115,11 @@ INDOOR_ALTERNATIVES_KB: Dict[str, List[Dict[str, Any]]] = {
     ]
 }
 
-# Generic indoor backups for other Indian destinations
-DEFAULT_INDOOR_ALTERNATIVES = [
-    {
-        "name": "Regional State Archaeological Museum & Art Gallery",
-        "category": "Indoor Heritage Museum",
-        "why_recommended": "Air-conditioned or covered cultural museum with historic artifacts, local heritage, and weather-protected exhibits.",
-        "ticket_cost": "₹50 - ₹100",
-        "opening_hours": "10:00 AM - 05:00 PM",
-        "how_to_reach": "Auto-rickshaw or local taxi to District Centre",
-        "cost_tier": "Budget"
-    },
-    {
-        "name": "Government Handicrafts Emporium & Cultural Pavilion",
-        "category": "Indoor Craft & Shopping Complex",
-        "why_recommended": "Covered authentic state cottage industry hub offering fixed-price local souvenirs, textiles, and traditional snacks.",
-        "ticket_cost": "Free entry",
-        "opening_hours": "10:30 AM - 08:00 PM",
-        "how_to_reach": "Central city market area",
-        "cost_tier": "Free"
-    }
-]
-
-# Budget recovery dining hubs for top Indian destinations
-BUDGET_RECOVERY_DINING: Dict[str, List[Dict[str, Any]]] = {
-    "udaipur": [
-        {"name": "Natraj Dining Hall & Restaurant", "dish": "Famous Unlimited Gujarati & Rajasthani Thali", "cost": "₹180 per person", "type": "Thali Hall"},
-        {"name": "Traditional Khana Pure Veg", "dish": "Dal Baati Churma Special Plate", "cost": "₹220 per person", "type": "Traditional Heritage"},
-        {"name": "Sukhadia Circle Street Food Stalls", "dish": "Hot Pav Bhaji & Kesar Kulfi", "cost": "₹80 - ₹120 per person", "type": "Street Food Hub"}
-    ],
-    "goa": [
-        {"name": "Ritz Classic (Panjim)", "dish": "Authentic Goan Fish Thali / Veg Thali", "cost": "₹220 per person", "type": "Local Institution"},
-        {"name": "Vinayak Family Restaurant (Assagao)", "dish": "Fresh Catch Thali & Xacuti", "cost": "₹200 - ₹280 per person", "type": "Local Eatery"},
-        {"name": "Miramar Beach Food Kiosks", "dish": "Goan Ros Omelette & Fresh Coconut Water", "cost": "₹70 - ₹100 per person", "type": "Street Food Hub"}
-    ],
-    "jaipur": [
-        {"name": "Rawat Mishthan Bhandar", "dish": "Crispy Pyaaz Kachori & Masala Chai", "cost": "₹120 per person", "type": "Famous Snacks"},
-        {"name": "Thali House (Sindhi Camp)", "dish": "Homestyle Unlimited Rajasthani Thali", "cost": "₹160 per person", "type": "Budget Thali"},
-        {"name": "Masala Chowk Food Court", "dish": "Assorted Jaipur street specialties in one open garden", "cost": "₹150 per person", "type": "Food Court"}
-    ]
-}
-
-DEFAULT_BUDGET_DINING = [
-    {"name": "Authentic Local Thali House", "dish": "Traditional Unlimited Thali with rotis, sabzi, dal & rice", "cost": "₹140 - ₹180 per person", "type": "Budget Diner"},
-    {"name": "Municipal Khau Galli / Food Street", "dish": "Fresh local snacks, dosa / paratha & chai", "cost": "₹80 - ₹120 per person", "type": "Street Food"}
-]
-
-
 def _match_city_key(dest_str: str) -> str:
     """Extract standard city key from destination string."""
     d = dest_str.lower().strip()
     for k in ["udaipur", "goa", "jaipur", "mumbai", "manali", "kerala", "varanasi", "delhi"]:
-        if k in d:
+        if k == d.split(",")[0].strip():
             return k
     return "default"
 
@@ -236,8 +189,10 @@ def solve_trip_disruption(current_plan: Dict[str, Any], disruption_input: Dict[s
         })
 
         # Fetch indoor options
-        indoor_options = INDOOR_ALTERNATIVES_KB.get(city_key, DEFAULT_INDOOR_ALTERNATIVES)
-        chosen_backup = indoor_options[0] if indoor_options else DEFAULT_INDOOR_ALTERNATIVES[0]
+        indoor_options = INDOOR_ALTERNATIVES_KB.get(city_key, [])
+        if not indoor_options:
+            return {"status": "error", "message": "No indoor alternative listed here. Keep this time flexible."}
+        chosen_backup = indoor_options[0]
 
         trace.append({
             "step": 2,
@@ -289,7 +244,7 @@ def solve_trip_disruption(current_plan: Dict[str, Any], disruption_input: Dict[s
             "cost_delta": f"Estimated ticket: {chosen_backup.get('ticket_cost')} (no budget deficit penalty)",
             "helpline": "Emergency Tourism Assistance: 1800-111-363"
         }
-        resolution_summary = f"Substituted outdoor activity '{old_place}' with weather-proof '{chosen_backup['name']}' on Day {actual_day_num}. Route and indoor comfort secured."
+        resolution_summary = f"Substituted outdoor activity '{old_place}' with weather-proof '{chosen_backup['name']}' on Day {actual_day_num}. Confirm hours and transport before leaving."
 
     # ─────────────────────────────────────────────────────────────────────────────
     # CASE 2: TRANSIT DELAY / MISSED CONNECTION (Train/Flight/Bus)
@@ -365,8 +320,10 @@ def solve_trip_disruption(current_plan: Dict[str, Any], disruption_input: Dict[s
         })
 
         # Match an alternative landmark
-        indoor_options = INDOOR_ALTERNATIVES_KB.get(city_key, DEFAULT_INDOOR_ALTERNATIVES)
-        chosen_alt = indoor_options[-1] if indoor_options else DEFAULT_INDOOR_ALTERNATIVES[0]
+        indoor_options = INDOOR_ALTERNATIVES_KB.get(city_key, [])
+        if not indoor_options:
+            return {"status": "error", "message": "No replacement listed here. Confirm another venue before travelling."}
+        chosen_alt = indoor_options[-1]
 
         old_slot_data = target_day.get(slot, {})
         old_place = old_slot_data.get("place_to_visit", "Scheduled Attraction")
@@ -374,7 +331,7 @@ def solve_trip_disruption(current_plan: Dict[str, Any], disruption_input: Dict[s
         target_day[slot] = {
             "time": old_slot_data.get("time", "10:00 AM - 01:00 PM"),
             "place_to_visit": chosen_alt["name"],
-            "activity": f"VERIFIED REPLACEMENT: {chosen_alt.get('why_recommended', 'Top-rated open landmark')}",
+            "activity": f"Suggested alternative: {chosen_alt.get('why_recommended', 'Top-rated open landmark')}",
             "ticket_cost": chosen_alt.get("ticket_cost", "INR 100"),
             "how_to_reach": chosen_alt.get("how_to_reach", "Auto-rickshaw or app cab"),
             "cost_tier": chosen_alt.get("cost_tier", "Budget"),
@@ -387,7 +344,7 @@ def solve_trip_disruption(current_plan: Dict[str, Any], disruption_input: Dict[s
         trace.append({
             "step": 2,
             "phase": "LANDMARK SUBSTITUTION TOOL",
-            "action": f"Discovered open verified alternative '{chosen_alt['name']}' in {destination}",
+            "action": f"Discovered possible alternative '{chosen_alt['name']}' in {destination}",
             "thought": "Matching cost tier and cultural relevance to maintain the itinerary's overall theme.",
             "result": f"Successfully mapped '{old_place}' to '{chosen_alt['name']}'."
         })
@@ -403,94 +360,37 @@ def solve_trip_disruption(current_plan: Dict[str, Any], disruption_input: Dict[s
             "cost_delta": f"Ticket update: {chosen_alt.get('ticket_cost')}",
             "helpline": "Local Tourism Police Post: 1800-111-363"
         }
-        resolution_summary = f"Replaced unavailable site '{old_place}' with verified alternative '{chosen_alt['name']}' on Day {actual_day_num}."
+        resolution_summary = f"Replaced unavailable site '{old_place}' with suggested alternative '{chosen_alt['name']}' on Day {actual_day_num}."
 
     # ─────────────────────────────────────────────────────────────────────────────
     # CASE 4: BUDGET SHOCK / SUDDEN OVERSPENDING EMERGENCY
     # ─────────────────────────────────────────────────────────────────────────────
     elif disruption_type in ("budget_deficit", "budget", "overspent", "lost_money"):
-        excess_amount = float(params.get("excess_amount", 2500))
-        trace.append({
-            "step": 1,
-            "phase": "BUDGET IMPACT QUANTIFICATION",
-            "action": f"Diagnosing unplanned expense deficit of {currency} {excess_amount:,}",
-            "thought": f"The traveler experienced an unexpected expense of {currency} {excess_amount:,}. Running budget recovery arithmetic to avoid running out of funds.",
-            "result": f"Deficit: {currency} {excess_amount:,}. Remaining days in trip: {len(itinerary) - actual_day_num + 1}."
-        })
-
-        remaining_days_count = max(1, len(itinerary) - actual_day_num + 1)
-        savings_target_per_day = round(excess_amount / remaining_days_count)
-
-        trace.append({
-            "step": 2,
-            "phase": "DETERMINISTIC EXPENSE REBALANCER",
-            "action": f"Targeting {currency} {savings_target_per_day:,}/day reduction across remaining {remaining_days_count} day(s)",
-            "thought": "Re-routing dining to celebrated traditional thali & street food hubs, and swapping paid evening entertainment with picturesque free public landmarks.",
-            "result": "Cost reduction rules applied to remaining days."
-        })
-
-        budget_dining = BUDGET_RECOVERY_DINING.get(city_key, DEFAULT_BUDGET_DINING)
-
-        # Apply austerity modifications to remaining days
-        saved_total = 0
-        for i in range(actual_day_num - 1, len(itinerary)):
-            day = itinerary[i]
-            dining_pick = budget_dining[(i - actual_day_num + 1) % len(budget_dining)]
-            
-            if "meals" in day:
-                old_dinner = day["meals"].get("dinner", {})
-                day["meals"]["dinner"] = {
-                    "restaurant": dining_pick["name"],
-                    "must_try": f"BUDGET RECOVERY SPECIAL: {dining_pick['dish']}",
-                    "approx_cost": dining_pick["cost"]
-                }
-                saved_total += 350 * travelers
-
-            # If evening has a paid ticket, replace with free public scenic view
-            if "evening" in day and day["evening"].get("cost_tier") in ("Moderate", "Premium"):
-                old_ev = day["evening"].get("place_to_visit", "Evening Site")
-                day["evening"] = {
-                    "time": "05:30 PM - 08:00 PM",
-                    "place_to_visit": f"Public Lakeside / Heritage Ghat Promenade Walk",
-                    "activity": "AUSTERITY SHIFT: Enjoy vibrant street culture, sunset vistas, and local evening aarti without entry fees.",
-                    "ticket_cost": "Free",
-                    "how_to_reach": "Walking or standard local auto",
-                    "cost_tier": "Free",
-                    "is_realtime_revised": True,
-                    "revision_badge": "Budget Recovery Swap",
-                    "original_place": old_ev,
-                    "replacement_reason": "Swapped for free scenic landmark to recover budget deficit"
-                }
-                saved_total += 200 * travelers
-
-        # Update budget summary
-        budget_summary = plan.get("budget_summary", {})
-        old_total = budget_summary.get("total_estimated", 20000)
-        new_total = max(1000, old_total + excess_amount - saved_total)
-        budget_summary["total_estimated"] = new_total
-        budget_summary["is_within_budget"] = new_total <= budget_summary.get("user_budget", 25000)
-        budget_summary["budget_status_message"] = f"Recovered {currency} {saved_total:,} through smart meal & sight swaps after {currency} {excess_amount:,} emergency spend."
-
-        trace.append({
-            "step": 3,
-            "phase": "BUDGET RE-VALIDATION & SURGERY",
-            "action": f"Recalculated total trip expenses: Net change is {currency} {excess_amount - saved_total:+,}",
-            "thought": f"Achieved total savings of {currency} {saved_total:,} across remaining days. Financial viability restored.",
-            "result": f"Trip remains solvent. Status: {budget_summary['budget_status_message']}"
-        })
-
+        # Only posted expenses change the ledger. Potential savings are not transactions.
+        excess_amount = params.get("excess_amount")
+        if type(excess_amount) not in (int, float) or not 0.01 <= excess_amount <= 1_000_000_000:
+            return {"status": "error", "message": f"Enter a positive expense in {currency}."}
+        summary = plan["budget_summary"]
+        breakdown = summary["breakdown"]
+        amount = round(excess_amount, 2)
+        breakdown["unexpected"] = round(breakdown.get("unexpected", 0) + amount, 2)
+        total = round(summary["total_estimated"] + amount, 2)
+        variance = round(summary["user_budget"] - total, 2)
+        message = f"Over budget by {currency} {-variance:,}." if variance < 0 else f"Remaining budget {currency} {variance:,}."
+        summary.update(total_estimated=total, variance=variance, is_within_budget=variance >= 0,
+                       per_person_cost=round(total / travelers, 2), budget_status_message=message)
+        remaining = len(itinerary) - actual_day_num + 1
+        target = round(max(0, -variance) / remaining, 2)
+        resolution_summary = f"Added {currency} {amount:,} to unexpected expenses. {message}"
+        trace.append({"step": 1, "phase": "BUDGET CHECK", "action": "Record expense",
+                      "thought": "Keep unconfirmed savings out of the total.", "result": resolution_summary})
         immediate_action = {
-            "headline": f"Budget Re-Balancing Active: Recovered {currency} {saved_total:,}",
-            "urgency": "High",
-            "next_steps": [
-                f"Shift dinners to high-rated local institutions like {budget_dining[0]['name']}.",
-                "Prioritize free public ghats/gardens for sunset views instead of commercial boat/cable-car rides.",
-                "Use UPI / Google Pay for exact payments to avoid auto-rickshaw change issues."
-            ],
-            "cost_delta": f"Compensated {currency} {excess_amount:,} shock by saving {currency} {saved_total:,}.",
-            "helpline": "ATM Note: Use State Bank of India (SBI) / HDFC ATMs in market areas."
+            "headline": message,
+            "urgency": "High" if variance < 0 else "Moderate",
+            "next_steps": [f"Aim to reduce spending by {currency} {target:,} per day over {remaining} days."
+                           if target else "Keep checking expenses against the remaining budget."],
+            "cost_delta": f"+{currency} {amount:,}"
         }
-        resolution_summary = f"Applied budget austerity across remaining {remaining_days_count} days. Swapped expensive dinners with legendary budget thalis ({budget_dining[0]['name']}) and saved {currency} {saved_total:,}."
 
     # ─────────────────────────────────────────────────────────────────────────────
     # CASE 5: MEDICAL / PHYSICAL EMERGENCY (Illness, Ankle Sprain, Heat Exhaustion)
@@ -506,12 +406,9 @@ def solve_trip_disruption(current_plan: Dict[str, Any], disruption_input: Dict[s
 
         safety_info = get_safety_info(destination, travelers=travelers)
         hospitals = safety_info.get("hospitals", [])
-        primary_hospital = hospitals[0] if hospitals else {
-            "name": "District Civil Government Hospital",
-            "address": "Hospital Road, City Center",
-            "phone": "108",
-            "emergency": True
-        }
+        if not hospitals:
+            return {"status": "error", "message": "No local hospital listing available. Contact local emergency services directly."}
+        primary_hospital = hospitals[0]
 
         trace.append({
             "step": 2,

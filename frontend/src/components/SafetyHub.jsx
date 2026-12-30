@@ -5,9 +5,7 @@ import {
   HeartPulse,
   AlertTriangle,
   MapPin,
-  Info,
-  Building,
-} from "lucide-react";
+  } from "lucide-react";
 
 export default function SafetyHub({ safetyInfo }) {
   if (!safetyInfo) return null;
@@ -18,12 +16,9 @@ export default function SafetyHub({ safetyInfo }) {
     safety_rating,
     safety_color,
     overall_note,
-    national_emergency_numbers = {},
     local_emergency = {},
     hospitals = [],
-    police_stations = [],
     health_advisory,
-    safety_tips = [],
     scam_alerts = [],
     group_specific_notes = [],
   } = safetyInfo;

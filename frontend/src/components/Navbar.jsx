@@ -1,5 +1,5 @@
 import React from "react";
-import { Compass, CircleHelp, Gem } from "lucide-react";
+import { Compass, CircleHelp, Gem, MapPinned } from "lucide-react";
 
 export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenUniqueness, onOpenGems, onRefreshStatus, isScrolled }) {
   const isOnline = backendStatus?.status === "healthy";
@@ -25,15 +25,18 @@ export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenU
               {currentPage === "results" ? "Plan another trip" : "Plan a trip"}
             </button>
           )}
+          {currentPage !== "places" && <button type="button" aria-label="Explore places" className="nav-feature-button" onClick={() => onNavigate("places")}>
+            <MapPinned size={16}/> <span>Explore places</span>
+          </button>}
           {currentPage !== "gems" && (
-            <button type="button" onClick={onOpenGems} className="nav-feature-button">
+            <button type="button" aria-label="Hidden gems" onClick={onOpenGems} className="nav-feature-button">
               <Gem size={15} />
               <span>Hidden gems</span>
             </button>
           )}
           <button
             type="button"
-            onClick={onOpenUniqueness}
+            aria-label="How it works" onClick={onOpenUniqueness}
             className="nav-feature-button"
           >
             <CircleHelp size={15} />
@@ -45,7 +48,7 @@ export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenU
             className="status-pill"
             id="backend-status-pill"
             onClick={onRefreshStatus}
-            aria-label={isOnline ? "Backend connected. Click to refresh status." : "Backend offline. Click to retry connection."}
+            aria-label={!backendStatus ? "Checking planner" : isOnline ? "Backend connected. Click to refresh status." : "Backend offline. Click to retry connection."}
             title={isOnline ? "Backend is connected" : "Click to retry backend connection"}
           >
             <span
@@ -58,10 +61,8 @@ export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenU
               }}
             />
             <span>
-              {isOnline
-                ? backendStatus.llm_key_configured
-                  ? "Gemini API Active"
-                  : "Planner ready"
+              {!backendStatus ? "Connecting…" : isOnline
+                ? "Planner ready"
                 : "Backend Offline (Click to Retry)"}
             </span>
           </button>

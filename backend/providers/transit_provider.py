@@ -20,7 +20,7 @@ def mode_key(mode: str) -> str:
 class TransitProvider(BaseTravelProvider):
     """
     Evaluates real intercity travel options across Indian cities (Train, Flight, Bus, Road)
-    using live road distance, official Indian Railways distance-slab fare structures,
+    using routed or modelled distance and approximate distance-based fares,
     and verified direct booking portals.
     """
     def __init__(self, routing_provider: RoutingProvider):
@@ -54,7 +54,7 @@ class TransitProvider(BaseTravelProvider):
         options: List[Dict[str, Any]] = []
 
         # 1. Indian Railways Train Option (Applicable everywhere in India)
-        # Official Indian Railways fare rates:
+        # Illustrative fare assumptions:
         # Sleeper: ~₹0.48/km (min ₹140)
         # 3AC (AC 3-Tier): ~₹1.25/km (min ₹495)
         # 2AC (AC 2-Tier): ~₹1.80/km (min ₹705)
@@ -77,8 +77,7 @@ class TransitProvider(BaseTravelProvider):
             "total_estimated_fare": ac3_fare * travelers,
             "duration_formatted": f"Approx. {train_hours} hours",
             "booking_portal": "IRCTC Official Portal",
-            "booking_url": irctc_url,
-            "advisory": f"Comfortable overnight journey on the {origin_city} - {dest_city} rail route. Book at least 15-30 days in advance on IRCTC for confirmed berths."
+            "booking_url": irctc_url
         })
 
         # 2. Domestic Flight Option (If distance >= 300 km, or the traveller asked for it)
@@ -107,13 +106,7 @@ class TransitProvider(BaseTravelProvider):
                 "total_estimated_fare": base_flight_fare * travelers,
                 "duration_formatted": f"Approx. {air_flight_hours} hrs flight time ({total_flight_journey} hrs total with airport transit)",
                 "booking_portal": "Google Flights / Airline Direct",
-                "booking_url": flight_url,
-                "advisory": (
-                    f"Fastest transit between {origin_city} and {dest_city}. Check IndiGo, Air India, or SpiceJet for direct or 1-stop connections."
-                    if dist_km >= 300 else
-                    f"Short hop of about {round(dist_km)} km: direct flights between {origin_city} and {dest_city} may be few or need a connection, "
-                    f"and with airport time the train or road is often as quick door to door. Check availability before you book."
-                )
+                "booking_url": flight_url
             })
 
         # 3. Intercity AC Sleeper Bus / State Transport (If distance <= 900 km, or asked for)
@@ -129,8 +122,7 @@ class TransitProvider(BaseTravelProvider):
                 "total_estimated_fare": bus_fare * travelers,
                 "duration_formatted": f"Approx. {bus_hours} hours",
                 "booking_portal": "redBus / State Transport (RSRTC/MSRTC)",
-                "booking_url": redbus_url,
-                "advisory": f"Direct overnight multi-axle Volvo/BharatBenz sleeper buses operate daily from {origin_city}."
+                "booking_url": redbus_url
             })
 
         # 4. Self-Drive / Outstation Cab (If distance <= 600 km)
@@ -144,13 +136,13 @@ class TransitProvider(BaseTravelProvider):
                 "total_estimated_fare": cab_cost,
                 "duration_formatted": f"Approx. {road_hours} hours driving",
                 "booking_portal": "MakeMyTrip Cabs / Savaari",
-                "booking_url": f"https://www.makemytrip.com/cabs/",
-                "advisory": f"Scenic highway drive via National Highways. Great for families and travelers with extra luggage."
+                "booking_url": f"https://www.makemytrip.com/cabs/"
             })
 
         # Fares above are one way. Travellers come back too, so the card total
         # and the budget both use the round trip (outbound + return).
         for opt in options:
+            opt["advisory"] = "Check routes, connections, fares and availability for your dates with the operator."
             opt["one_way_total_fare"] = opt["total_estimated_fare"]
             opt["total_estimated_fare"] = opt["one_way_total_fare"] * 2
             opt["round_trip"] = True
@@ -159,6 +151,7 @@ class TransitProvider(BaseTravelProvider):
             "origin": origin_city,
             "destination": dest_city,
             "road_distance_km": dist_km,
-            "direct_travel_feasible": True,
+            "direct_travel_feasible": None,
+            "fare_basis": "distance estimate", "distance_source": route_info.get("provider"),
             "options": options
         }

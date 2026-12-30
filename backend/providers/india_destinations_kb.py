@@ -118,8 +118,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "type": "Heritage Backpacker Hostel & Private Rooms",
                 "neighborhood": "Gadiya Devra, Near Jagdish Temple, Old City",
                 "distance_to_center": "0.3 km from City Palace / Lake Pichola",
-                "rating": "4.6 / 5",
-                "review_count": "1,420+ reviews",
                 "price_per_night": "₹1,200 / night (Dorm ₹500, Private ₹1,600)",
                 "amenities": ["Rooftop Cafe with Pichola View", "Free Wi-Fi", "Air Conditioning", "Walking Tours Desk"],
                 "why_recommended": "Perfect for budget travelers; walking distance to all Old City sights with iconic lake sunset views from the terrace.",
@@ -130,8 +128,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "type": "Heritage Haveli / 3-Star Lakeside Luxury",
                 "neighborhood": "23-25 Lal Ghat, Lake Pichola",
                 "distance_to_center": "0.2 km from City Palace",
-                "rating": "4.7 / 5",
-                "review_count": "2,150+ reviews",
                 "price_per_night": "₹4,200 - ₹5,800 / night",
                 "amenities": ["Direct Lake Pichola Balcony (Jharokha)", "Lakeside Restaurant", "Heritage Courtyard", "Free Breakfast"],
                 "why_recommended": "Renowned 17th-century haveli with jharokha bay seating looking right over Lake Pichola and the Taj Lake Palace.",
@@ -142,8 +138,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "type": "4-Star Heritage Boutique Hotel",
                 "neighborhood": "Hanuman Ghat, Outside Chandpole, Udaipur",
                 "distance_to_center": "0.8 km from City Palace (Across footbridge)",
-                "rating": "4.8 / 5",
-                "review_count": "1,880+ reviews",
                 "price_per_night": "₹8,500 - ₹12,000 / night",
                 "amenities": ["Waterfront Pool", "Home of Ambrai Restaurant", "Lush Courtyard", "Valet Parking"],
                 "why_recommended": "Premier heritage property with the most celebrated waterfront dining views in Rajasthan.",
@@ -156,7 +150,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "address": "Near Railway Station / Bapu Bazaar, Udaipur",
                 "cuisine": "Traditional Rajasthani & Gujarati Thali",
                 "dietary": "Pure Vegetarian (Jain Options Available)",
-                "rating": "4.6 / 5 (7,800+ reviews)",
                 "approx_price_per_person": "₹280 - ₹350 (Unlimited Thali)",
                 "signature_dishes": "Unlimited Rajasthani Thali with Dal Baati Churma, Gatte Ki Sabzi, Kadi, hot Phulkas, and Gulab Jamun",
                 "map_url": _make_map_link("Natraj Dining Hall", "Udaipur")
@@ -166,7 +159,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "address": "Hanuman Ghat, Waterfront Lake Pichola, Udaipur",
                 "cuisine": "North Indian, Rajasthani & Mughlai Fine Dining",
                 "dietary": "Vegetarian & Non-Vegetarian",
-                "rating": "4.7 / 5 (8,900+ reviews)",
                 "approx_price_per_person": "₹900 - ₹1,500",
                 "signature_dishes": "Mewari Mutton Laal Maas, Ker Sangri, Paneer Lababdar, and Garlic Butter Naan by water's edge",
                 "map_url": _make_map_link("Ambrai Restaurant", "Udaipur")
@@ -176,7 +168,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "address": "55 Gangaur Ghat Marg, Waterfront, Udaipur",
                 "cuisine": "Lakeside Cafe, Breakfast & Italian",
                 "dietary": "Pure Vegetarian / Vegan Friendly",
-                "rating": "4.5 / 5 (3,400+ reviews)",
                 "approx_price_per_person": "₹250 - ₹450",
                 "signature_dishes": "Woodfired Thin Crust Pizza, Walnut Brownie, and Iced Caramel Macchiato on a lakeside deck",
                 "map_url": _make_map_link("Jheel's Ginger Coffee Bar", "Udaipur")
@@ -186,7 +177,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "address": "Panchwati, Near Chetak Circle, Udaipur",
                 "cuisine": "Authentic Royal Rajasthani Cuisine",
                 "dietary": "Pure Vegetarian",
-                "rating": "4.7 / 5 (2,600+ reviews)",
                 "approx_price_per_person": "₹450 - ₹650",
                 "signature_dishes": "Authentic Baati with 4 types of Churma (Rose, Besan, Wheat, Dry Fruit) and Bajra Roti with white butter",
                 "map_url": _make_map_link("Traditional Khana Restaurant", "Udaipur")
@@ -268,8 +258,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "type": "Heritage Boutique Hostel & Private Rooms",
                 "neighborhood": "Fontainhas Latin Quarter, Panaji",
                 "distance_to_center": "Located in Old Panjim",
-                "rating": "4.5 / 5",
-                "review_count": "1,200+ reviews",
                 "price_per_night": "₹1,400 / night (Dorm ₹600, Private ₹1,800)",
                 "amenities": ["Free Wi-Fi", "In-house Bakery Cafe", "Bicycle Rental", "Air Conditioning"],
                 "why_recommended": "Stay inside Goa's heritage quarter with easy access to Mandovi River and South/North transit.",
@@ -280,8 +268,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "type": "4-Star Modern Resort",
                 "neighborhood": "Anjuna, North Goa",
                 "distance_to_center": "1.5 km to Anjuna Beach",
-                "rating": "4.5 / 5",
-                "review_count": "2,400+ reviews",
                 "price_per_night": "₹3,800 - ₹5,200 / night",
                 "amenities": ["Outdoor Swimming Pool", "Fitness Center", "Complimentary Breakfast", "Restaurant"],
                 "why_recommended": "Excellent comfort, modern amenities, close to flea markets and famous beach shacks.",
@@ -294,7 +280,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "address": "Assagao, North Goa 403507",
                 "cuisine": "Authentic Goan Seafood & Thalis",
                 "dietary": "Seafood & Vegetarian options",
-                "rating": "4.6 / 5 (8,500+ reviews)",
                 "approx_price_per_person": "₹350 - ₹550",
                 "signature_dishes": "Famous Goan Special Fish Thali with fried Chonak or Kingfish, Prawn Sukka, and Sol Kadhi",
                 "map_url": _make_map_link("Vinayak Family Restaurant", "Assagao Goa")
@@ -304,7 +289,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "address": "178, 31st January Road, Fontainhas, Panaji",
                 "cuisine": "Portuguese Goan Home Cooking",
                 "dietary": "Meat, Seafood & Veg",
-                "rating": "4.5 / 5 (4,200+ reviews)",
                 "approx_price_per_person": "₹400 - ₹650",
                 "signature_dishes": "Prawn Balchão, Pork/Chicken Vindaloo with Goan Poi Bread, and Bebinca",
                 "map_url": _make_map_link("Viva Panjim", "Panaji Goa")
@@ -375,8 +359,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "type": "Heritage Hostel & Private Rooms",
                 "neighborhood": "Park Street, Near MI Road",
                 "distance_to_center": "1 km from Railway Station",
-                "rating": "4.6 / 5",
-                "review_count": "1,600+ reviews",
                 "price_per_night": "₹1,100 / night (Dorm ₹450, Private ₹1,500)",
                 "amenities": ["Rooftop Pool & Cafe", "Free Wi-Fi", "Folk Music Nights", "Air Conditioning"],
                 "why_recommended": "Top-rated social stay with vibrant Rajasthani decor close to transit.",
@@ -387,8 +369,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "type": "Heritage Haveli Palace Hotel",
                 "neighborhood": "Devi Marg, Bani Park, Jaipur",
                 "distance_to_center": "2.5 km from Old City",
-                "rating": "4.7 / 5",
-                "review_count": "2,200+ reviews",
                 "price_per_night": "₹4,500 - ₹6,500 / night",
                 "amenities": ["Swimming Pool", "Royal Frescoes", "Spa", "Multi-Cuisine Restaurant"],
                 "why_recommended": "Authentic living royal palace haveli with intricate Rajput hand-paintings.",
@@ -401,7 +381,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "address": "Station Road, Near Polovictory Cinema, Jaipur",
                 "cuisine": "Traditional Rajasthani Snacks & Sweets",
                 "dietary": "Pure Vegetarian",
-                "rating": "4.5 / 5 (18,000+ reviews)",
                 "approx_price_per_person": "₹150 - ₹250",
                 "signature_dishes": "Famous Pyaaz Ki Kachori (crispy onion pastry) & hot sweet Masala Chai",
                 "map_url": _make_map_link("Rawat Mishthan Bhandar", "Jaipur")
@@ -411,7 +390,6 @@ INDIA_RESEARCH_DATABASE: Dict[str, Dict[str, Any]] = {
                 "address": "Johari Bazaar, Pink City, Jaipur",
                 "cuisine": "Rajasthani Royal Thali & Sweets",
                 "dietary": "Pure Vegetarian",
-                "rating": "4.4 / 5 (9,200+ reviews)",
                 "approx_price_per_person": "₹450 - ₹750",
                 "signature_dishes": "Special Royal Rajasthani Thali & authentic Paneer Ghewar",
                 "map_url": _make_map_link("LMB Johari Bazaar", "Jaipur")
@@ -714,6 +692,6 @@ def get_destination_knowledge(destination_query: str) -> Optional[Dict[str, Any]
     clean_q = destination_query.strip().lower()
     for key, data in INDIA_RESEARCH_DATABASE.items():
         names = [key] + list(data.get("aliases", []))
-        if any(n in clean_q or clean_q in n for n in names):
+        if clean_q and any(clean_q == n.strip().lower() for n in names):
             return data
     return None

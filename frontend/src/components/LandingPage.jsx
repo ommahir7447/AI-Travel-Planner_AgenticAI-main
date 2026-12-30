@@ -75,7 +75,7 @@ function useRevealOnScroll(rootRef) {
   }, [rootRef]);
 }
 
-export default function LandingPage({ onStart, onPickDestination, onExploreGems, onHowItWorks }) {
+export default function LandingPage({ onStart, onPickDestination, onExploreGems }) {
   const rootRef = useRef(null);
   useRevealOnScroll(rootRef);
 
@@ -90,22 +90,20 @@ export default function LandingPage({ onStart, onPickDestination, onExploreGems,
       <section className="lp-hero">
         <div className="lp-hero-copy">
           <span className="lp-kicker lp-anim" style={{ "--d": "0ms" }}>
-            <Sparkles size={14} /> AI travel planner for India
+            <Sparkles size={14} /> India · Nepal · Bhutan
           </span>
           <h1 className="lp-title lp-anim" style={{ "--d": "80ms" }}>
             Make a trip <em>your own.</em>
           </h1>
           <p className="lp-lead lp-anim" style={{ "--d": "160ms" }}>
             Thoughtful itineraries, shaped around the way you like to travel. Set your dates, budget and
-            interests, and get a day-by-day plan with real places and clear costs.
+            interests, then track places and costs as you go.
           </p>
           <div className="lp-actions lp-anim" style={{ "--d": "240ms" }}>
             <a className="lp-btn lp-btn-primary" href="#planner" onClick={start}>
               Start planning <ArrowRight size={17} />
             </a>
-            <button type="button" className="lp-btn lp-btn-ghost" onClick={onHowItWorks}>
-              How it works
-            </button>
+            <a className="lp-btn lp-btn-ghost" href="#places">Explore places</a>
           </div>
           <ul className="lp-proof lp-anim" style={{ "--d": "320ms" }}>
             <li><Check size={15} /> Live maps, routes &amp; weather</li>

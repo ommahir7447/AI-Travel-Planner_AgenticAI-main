@@ -1,38 +1,76 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, Suspense, lazy } from "react";
 import Navbar from "./components/Navbar";
 import TripForm from "./components/TripForm";
 import AgentTrace from "./components/AgentTrace";
-import ItineraryView from "./components/ItineraryView";
 import BudgetSummary from "./components/BudgetSummary";
 import ChatAssistant from "./components/ChatAssistant";
 import RealtimeProblemSolver from "./components/RealtimeProblemSolver";
 import UniquenessInspector from "./components/UniquenessInspector";
-import LandingPage from "./components/LandingPage";
 import TripMode from "./components/TripMode";
 import HiddenGemsPage from "./components/HiddenGemsPage";
 import NearbyGems from "./components/NearbyGems";
-import { checkBackendHealth, planTripWithAgent } from "./services/api";
+import { Directory, ListedResults } from "./components/ListedTrips";
+import { readRecord, writeRecord } from "./services/trips";
+import { getGuides, checkBackendHealth, planTripWithAgent } from "./services/api";
 import { Loader2, AlertCircle } from "lucide-react";
+
+const LandingPage = lazy(() => import("./components/LandingPage"));
+const ItineraryView = lazy(() => import("./components/ItineraryView"));
 
 export default function App() {
   const getPageFromHash = () => {
     const route = window.location.hash.replace(/^#/, "");
-    return ["planner", "results", "gems"].includes(route) ? route : "home";
+    return ["planner", "results", "gems", "places"].includes(route) ? route : "home";
   };
 
-  const [currentPage, setCurrentPage] = useState(getPageFromHash);
+  const [route, setCurrentPage] = useState(getPageFromHash);
   const [backendStatus, setBackendStatus] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [tripPlan, setTripPlan] = useState(null);
+  const [tripPlan, setTripPlan] = useState(() => {
+    const plan = readRecord("sessionStorage", "wander.trip.v1");
+    if (!plan?.itinerary?.length || !Array.isArray(plan.itinerary) || !plan.budget_summary ||
+        !plan.itinerary.every(d => Number.isInteger(d?.day))) return null;
+    if (plan.mode === "listed" && (!Array.isArray(plan.guide?.places) || !Array.isArray(plan.travel) ||
+        !plan.itinerary.every(d => Array.isArray(d.places)))) return null;
+    return plan;
+  });
+  const [items, setItems] = useState(() => readRecord("localStorage", "wander.places.v1"));
+  const [storageError, setStorageError] = useState(false);
+  const [catalog, setCatalog] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const active = useRef(null);
+  const tracker = { items, toggle(key, status) {
+    const next = { ...items };
+    if (items[key] === status) delete next[key];
+    else next[key] = status;
+    setItems(next);
+    if (!writeRecord("localStorage", "wander.places.v1", next)) setStorageError(true);
+  }};
+  const currentPage = route === "results" && !tripPlan ? "planner" : route;
+  const retry = () => { setCatalog(null); setAttempt(a => a + 1); };
+  function persistPlan(plan) {
+    if (!writeRecord("sessionStorage", "wander.trip.v1", plan)) setStorageError(true);
+    setTripPlan(plan);
+  }
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort("timeout"), 20000);
+    getGuides(controller.signal).then(setCatalog).catch(() => {
+      if (!controller.signal.aborted || controller.signal.reason === "timeout") setCatalog({ error: true });
+    }).finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [attempt]);
   const [showUniquenessModal, setShowUniquenessModal] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   // Destination chosen from a landing-page card; `key` re-creates the form so it starts pre-filled.
-  const [pickedDestination, setPickedDestination] = useState({ name: null, key: 0 });
+  const [pickedDestination, setPickedDestination] = useState({ name: tripPlan?.request?.destination, key: 0 });
   const [gemsState, setGemsState] = useState("");
 
   const navigateTo = (page, replace = false) => {
+    active.current?.abort();
     setCurrentPage(page);
+    setError(null);
     const url = page === "home" ? `${window.location.pathname}${window.location.search}#home` : `#${page}`;
     if (replace) window.history.replaceState(null, "", url);
     else window.history.pushState(null, "", url);
@@ -56,16 +94,19 @@ export default function App() {
   };
 
   useEffect(() => {
-    let timerId;
+    let timerId, stopped = false;
+    let delay = 2500;
     async function loadStatus() {
       const status = await refreshBackendStatus();
       // If offline, retry polling every 2.5 seconds until connected
-      if (!status || status.status !== "healthy") {
-        timerId = setTimeout(loadStatus, 2500);
+      if (!stopped && status?.status !== "healthy") {
+        timerId = setTimeout(loadStatus, delay);
+        delay = Math.min(delay * 2, 60000);
       }
     }
     loadStatus();
     return () => {
+      stopped = true;
       if (timerId) clearTimeout(timerId);
     };
   }, []);
@@ -78,7 +119,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const handleHistoryChange = () => setCurrentPage(getPageFromHash());
+    const handleHistoryChange = () => { active.current?.abort(); setCurrentPage(getPageFromHash()); };
     window.addEventListener("popstate", handleHistoryChange);
     window.addEventListener("hashchange", handleHistoryChange);
     return () => {
@@ -88,26 +129,36 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (currentPage === "results" && !tripPlan) navigateTo("planner", true);
-  }, [currentPage, tripPlan]);
+    if (route !== currentPage) window.history.replaceState(null, "", "#planner");
+  }, [currentPage, route]);
 
   const handlePlanSubmit = async (formData) => {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    const timer = setTimeout(() => controller.abort("timeout"), 90000);
     setIsLoading(true);
     setError(null);
     try {
-      const plan = await planTripWithAgent(formData);
-      setTripPlan(plan);
-      navigateTo("results");
+      const plan = await planTripWithAgent(formData, controller.signal);
+      if (!controller.signal.aborted) {
+        persistPlan({ ...plan, request: formData });
+        navigateTo("results");
+      }
     } catch (err) {
-      console.error(err);
-      setError(err.message || "Failed to generate travel plan. Please check backend connection.");
+      if (controller.signal.reason === "timeout") setError("Planning timed out. Try a listed destination or retry.");
+      else if (!controller.signal.aborted) setError(err.message || "Could not plan this trip.");
     } finally {
+      clearTimeout(timer);
+      active.current = null;
       setIsLoading(false);
     }
   };
 
+  const latestPlan = useRef(tripPlan);
+  useEffect(() => { latestPlan.current = tripPlan; }, [tripPlan]);
   const handlePlanUpdate = (newPlan) => {
-    setTripPlan(newPlan);
+    if (latestPlan.current === tripPlan) persistPlan({ ...newPlan, request: tripPlan.request });
   };
 
   return (
@@ -123,13 +174,17 @@ export default function App() {
       />
 
       <main className="main-content">
+        {storageError && <p role="alert">Browser storage unavailable. Changes will be lost on refresh.</p>}
+        {currentPage === "places" && <Directory catalog={catalog} tracker={tracker}
+          onPick={pickDestination} onRetry={retry}/>}
         {currentPage === "home" && (
+          <Suspense fallback={<p role="status">Loading destinations…</p>}>
           <LandingPage
             onStart={() => navigateTo("planner")}
             onPickDestination={pickDestination}
             onExploreGems={openGems}
-            onHowItWorks={() => setShowUniquenessModal(true)}
           />
+          </Suspense>
         )}
 
         {currentPage === "gems" && (
@@ -146,11 +201,14 @@ export default function App() {
               <button type="button" className="text-back-button" onClick={() => navigateTo("home")}>← Back to introduction</button>
               <span className="hero-edition">YOUR JOURNEY</span>
               <h1>Plan your trip</h1>
-              <p>Choose your dates, budget and travel preferences.</p>
+              <p>Explore India, Nepal and Bhutan. <a href="#places">Browse listings & saved places</a>
+                {tripPlan && <> · <a href="#results">Resume {tripPlan.destination}</a></>}</p>
             </div>
             <TripForm
               key={pickedDestination.key}
               initialDestination={pickedDestination.name}
+              draft={pickedDestination.key === 0 || pickedDestination.edit ? tripPlan?.request : null}
+              catalog={catalog} onRetry={retry}
               onSubmit={handlePlanSubmit}
               isLoading={isLoading}
             />
@@ -176,20 +234,29 @@ export default function App() {
             )}
         </section>
 
-        {tripPlan && (
+        {tripPlan && currentPage === "results" && (
           <section className="workflow-page results-page" id="results-dashboard" hidden={currentPage !== "results"}>
             <div className="workflow-page-heading results-page-heading">
-              <button type="button" className="text-back-button" onClick={() => navigateTo("planner")}>← Edit trip details</button>
+              <button type="button" className="text-back-button" onClick={() => {
+                setPickedDestination(prev => ({ name: tripPlan.request?.destination, key: prev.key + 1, edit: true }));
+                navigateTo("planner");
+              }}>← Edit trip details</button>
               <span className="hero-edition">YOUR ITINERARY</span>
               <h1>Your journey to {tripPlan.destination}</h1>
-              <p>Your itinerary, trip costs and travel details in one place.</p>
+              <p>{tripPlan.mode === "listed" ? "Listed places · Check prices with each operator." :
+                "Extended India plan · Community and editorial suggestions. All prices, times and transit options are estimates."}</p>
             </div>
 
+            {tripPlan.mode === "listed" ? (
+              <ListedResults plan={tripPlan} update={handlePlanUpdate} tracker={tracker}/>
+            ) : <>
             {/* 1. The itinerary first: what the traveller came for */}
             <div className="results-grid" style={{ marginTop: "2rem" }}>
               {/* Left Column: Itinerary Day-by-Day */}
               <div>
-                <ItineraryView plan={tripPlan} />
+                <Suspense fallback={<p role="status">Loading itinerary…</p>}>
+                  <ItineraryView plan={tripPlan} />
+                </Suspense>
               </div>
 
               {/* Right Column: Budget Breakdown & Interactive Assistant */}
@@ -234,6 +301,7 @@ export default function App() {
                 wasRevised={tripPlan.was_revised_by_agent}
               />
             </div>
+            </>}
           </section>
         )}
       </main>

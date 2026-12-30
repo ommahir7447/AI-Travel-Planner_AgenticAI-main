@@ -122,9 +122,9 @@ class OSMPlacesProvider(BaseTravelProvider):
                             "lat": float(item["lat"]),
                             "lon": float(item["lon"]),
                             "map_url": f"https://www.google.com/maps/search/?api=1&query={query_enc}",
-                            "cuisine": "Authentic Regional & North Indian",
+                            "cuisine": None,
                             "approx_price_per_person": "₹250 - ₹500",
-                            "dietary": "Vegetarian & Multi-Cuisine Available"
+                            "dietary": None
                         })
         except Exception as e:
             print(f"[OSMPlacesProvider] Restaurant search error for '{city}': {e}")

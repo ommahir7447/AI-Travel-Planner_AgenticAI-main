@@ -11,34 +11,6 @@ STYLE_RATES: Dict[str, Dict[str, int]] = {
 }
 
 
-# A plan is on target when its total lands within ±10% of the user's budget.
-BUDGET_TOLERANCE = 0.10
-
-STYLE_ORDER = ["Budget", "Moderate", "Luxury"]
-
-
-# Highest level the upgrade step may reach. Above 2 (Luxury) the rates keep climbing at the
-# Moderate -> Luxury step size: level 4 is about INR 19,000/night, i.e. heritage palace hotels.
-MAX_STYLE_LEVEL = 4.0
-
-
-def rates_at_level(level: float) -> Dict[str, int]:
-    """Rates on a continuous scale: 0 = Budget, 1 = Moderate, 2 = Luxury (blended in between),
-    above 2 = premium luxury, extrapolated from the Moderate -> Luxury step."""
-    level = max(0.0, min(MAX_STYLE_LEVEL, level))
-    if level <= 1.0:
-        return blend_style_rates("Budget", "Moderate", level)
-    if level <= 2.0:
-        return blend_style_rates("Moderate", "Luxury", level - 1.0)
-    mod, lux = STYLE_RATES["Moderate"], STYLE_RATES["Luxury"]
-    return {k: int((lux[k] + (lux[k] - mod[k]) * (level - 2.0)) // 50 * 50) for k in lux}
-
-
-def style_for_level(level: float) -> str:
-    """Nearest named travel style for a level on the rates_at_level scale."""
-    return STYLE_ORDER[min(2, int(round(level)))]
-
-
 def blend_style_rates(lower_style: str, upper_style: str, fraction: float) -> Dict[str, int]:
     """Rates `fraction` of the way from lower_style up to upper_style, rounded DOWN to the nearest 50."""
     fraction = max(0.0, min(1.0, fraction))
@@ -67,11 +39,9 @@ def estimate_trip_expenses(
     """
     duration_days = max(1, int(duration_days))
     travelers = max(1, int(travelers))
-    nights = max(1, duration_days - 1)
-    
-    # Calculate room requirements: 2 adults per room
-    effective_adults = max(1, adults + (1 if children > 1 else 0))
-    rooms_needed = math.ceil(effective_adults / 2)
+    nights = duration_days - 1
+    # Conservative two-person occupancy, including children and seniors.
+    rooms_needed = math.ceil(travelers / 2)
 
     inclusions = budget_inclusions or {
         "intercity_transit": include_intercity_transit,
@@ -146,7 +116,7 @@ def estimate_trip_expenses(
         total_intercity = intercity_unit_fare * travelers * JOURNEYS
 
     # Only include intercity transit in the budget ceiling if user opted in
-    transit_counted_in_budget = total_intercity if inclusions.get("intercity_transit", True) else 0
+    transit_counted_in_budget = total_intercity if inclusions.get("intercity_transit", include_intercity_transit) else 0
 
     # Subtotal and 5% contingency reserve
     subtotal = total_stay + total_food + total_local_transit + total_activities + transit_counted_in_budget
@@ -156,10 +126,10 @@ def estimate_trip_expenses(
     # Assumptions breakdown
     assumptions: List[str] = [
         f"Accommodation: {rooms_needed} room(s) for {nights} night(s) at {currency} {stay_per_night:,}/room/night ({style_key} tier{', trimmed to fit budget' if rate_override else ''}).",
-        f"Dining: Estimated for {travelers} traveler(s) ({adults} adult(s), {children} child(ren)) across {duration_days} days.",
+        f"Dining: Estimated for {travelers} traveler(s) ({adults} adult(s), {children} child(ren), {seniors} senior(s)) across {duration_days} days.",
         f"Local transit: Auto-rickshaws, shared taxis, or day rentals with group sharing optimization applied."
     ]
-    if inclusions.get("intercity_transit", True) and total_intercity > 0:
+    if inclusions.get("intercity_transit", include_intercity_transit) and total_intercity > 0:
         assumptions.append(f"Intercity travel ({chosen_mode}): round trip, {currency} {intercity_unit_fare:,} per traveler each way, {currency} {total_intercity:,} in total (Counted in total budget).")
     elif total_intercity > 0:
         assumptions.append(f"Intercity travel ({chosen_mode}): round trip, {currency} {intercity_unit_fare:,} per traveler each way, {currency} {total_intercity:,} in total (Tracked separately; excluded from destination budget ceiling by user preference).")
@@ -199,83 +169,16 @@ def validate_budget_constraint(
     user_budget: float,
     currency: str = "INR"
 ) -> Dict[str, Any]:
-    """
-    Evaluates the estimated trip cost against the user's budget.
-    A plan is on target when it lands within ±BUDGET_TOLERANCE of the budget
-    (e.g. 90,000-110,000 for a 1,00,000 budget). Above that band it must be cut;
-    below it the budget is under-used and the agent should upgrade the plan.
-    """
-    estimated_total = float(estimated_total)
-    user_budget = float(user_budget)
-    variance = user_budget - estimated_total
-    pct_of_budget = round((estimated_total / user_budget) * 100, 1) if user_budget > 0 else 100.0
-    lower_bound = user_budget * (1 - BUDGET_TOLERANCE)
-    upper_bound = user_budget * (1 + BUDGET_TOLERANCE)
-    band = f"{currency} {round(lower_bound):,} - {round(upper_bound):,}"
-    tol_pct = round(BUDGET_TOLERANCE * 100)
-    common = {
-        "variance": round(variance, 2),
-        "percent_of_budget": pct_of_budget,
-        "target_range": [round(lower_bound), round(upper_bound)],
+    """A ceiling is binding. Unused budget is not a reason to inflate prices."""
+    variance = round(user_budget - estimated_total, 2)
+    valid = variance >= 0
+    label = "Remaining" if valid else "Over budget by"
+    return {
+        "variance": variance,
+        "percent_of_budget": round(100 * estimated_total / user_budget, 1) if user_budget > 0 else None,
+        "is_valid": valid,
+        "status": "APPROVED" if valid else "REJECTED_OVER_BUDGET",
+        "surplus_amount": max(variance, 0),
+        "excess_amount": max(-variance, 0),
+        "message": f"{label} {currency} {abs(variance):,}. Costs are estimates. Check current prices before booking.",
     }
-
-    if user_budget <= 0 or (lower_bound <= estimated_total <= upper_bound):
-        if variance >= 0:
-            message = (f"Plan uses {pct_of_budget}% of your budget, inside the ±{tol_pct}% target range ({band}). "
-                       f"Remaining: {currency} {round(variance, 2):,}.")
-        else:
-            message = (f"Plan is {currency} {round(-variance, 2):,} ({round(pct_of_budget - 100, 1)}%) over budget, "
-                       f"within the allowed ±{tol_pct}% margin ({band}).")
-        return {
-            **common,
-            "is_valid": True,
-            "in_target_band": True,
-            "under_utilized": False,
-            "status": "APPROVED" if variance >= 0 else "APPROVED_WITHIN_MARGIN",
-            "message": message,
-            "surplus_amount": round(max(variance, 0), 2),
-            "excess_amount": 0.0,
-            "action_required": "None. Plan is financially feasible."
-        }
-    elif estimated_total < lower_bound:
-        return {
-            **common,
-            "is_valid": True,
-            "in_target_band": False,
-            "under_utilized": True,
-            "status": "UNDER_UTILIZED",
-            "message": (f"Plan uses only {pct_of_budget}% of your budget, below the ±{tol_pct}% target range ({band}). "
-                        f"{currency} {round(variance, 2):,} is unused."),
-            "surplus_amount": round(variance, 2),
-            "excess_amount": 0.0,
-            "action_required": "Agent should upgrade stay, dining and activities to make use of the budget."
-        }
-    else:
-        excess = abs(variance)
-        excess_pct = round((excess / user_budget) * 100, 1) if user_budget > 0 else 100
-        severity = "Mild" if excess_pct <= 15 else ("Moderate" if excess_pct <= 40 else "Severe")
-        
-        recommendations = []
-        if severity == "Mild":
-            recommendations.append("Choose free public walking tours and lake ghats over paid private boat rentals.")
-            recommendations.append("Opt for local autorickshaws or scooter rentals instead of private cabs.")
-        elif severity == "Moderate":
-            recommendations.append("Downgrade accommodation tier (e.g., choose a boutique heritage hostel like Moustache/Zostel with private rooms).")
-            recommendations.append("Choose Indian Railways 3AC/Sleeper instead of flights for intercity travel.")
-        else:  # Severe
-            recommendations.append("Shift accommodation strictly to verified Budget tier hostels/guesthouses.")
-            recommendations.append("Opt for Sleeper class train tickets or overnight sleeper buses.")
-            recommendations.append("Consider reducing trip duration by 1 day or adjusting the budget ceiling.")
-            
-        return {
-            **common,
-            "is_valid": False,
-            "in_target_band": False,
-            "under_utilized": False,
-            "status": "REJECTED_OVER_BUDGET",
-            "message": f"Estimated cost exceeds budget by {currency} {round(excess, 2):,} ({excess_pct}% over budget, beyond the ±{tol_pct}% margin of {band}). Revision required.",
-            "excess_amount": round(excess, 2),
-            "severity": severity,
-            "action_required": "Agent must re-plan or adjust parameters to lower costs.",
-            "recommended_adjustments": recommendations
-        }
