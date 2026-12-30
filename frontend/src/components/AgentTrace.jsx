@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Cpu, CheckCircle2, AlertTriangle, Eye, EyeOff } from "lucide-react";
 
-export default function AgentTrace({ trace, wasRevised }) {
+export default function AgentTrace({ trace, wasRevised, withinBudget }) {
   const [isOpen, setIsOpen] = useState(true);
 
   if (!trace || trace.length === 0) return null;
@@ -29,13 +29,13 @@ export default function AgentTrace({ trace, wasRevised }) {
               How this plan came together
             </h3>
             <p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-              Inspect how the AI reasoned, invoked tools, evaluated constraints, and self-corrected.
+              Review the route, cost estimates and changes made during planning.
             </p>
           </div>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
-          {wasRevised ? (
+          {!withinBudget ? (
             <span
               style={{
                 fontSize: "0.75rem",
@@ -51,7 +51,7 @@ export default function AgentTrace({ trace, wasRevised }) {
               }}
             >
               <AlertTriangle size={13} />
-              Auto-Revised to Fit Budget
+              {wasRevised ? "Revised · still over budget" : "Over budget"}
             </span>
           ) : (
             <span
@@ -69,7 +69,7 @@ export default function AgentTrace({ trace, wasRevised }) {
               }}
             >
               <CheckCircle2 size={13} />
-              Approved on First Pass
+              {wasRevised ? "Revised · within budget" : "Within budget"}
             </span>
           )}
 

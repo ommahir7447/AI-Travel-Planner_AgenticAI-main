@@ -255,7 +255,7 @@ export default function RealtimeProblemSolver({ currentPlan, onPlanUpdate }) {
           >
             {currentPlan.itinerary.map((d) => (
               <option key={d.day} value={d.day}>
-                Day {d.day} — {d.title || `Day ${d.day}`}
+                Day {d.day}{d.title && ` — ${d.title.replace(/^Day \d+:\s*/i, "")}`}
               </option>
             ))}
           </select>

@@ -299,6 +299,7 @@ export default function App() {
               <AgentTrace
                 trace={tripPlan.agent_trace}
                 wasRevised={tripPlan.was_revised_by_agent}
+                withinBudget={tripPlan.budget_summary?.is_within_budget}
               />
             </div>
             </>}
