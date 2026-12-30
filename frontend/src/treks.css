@@ -1,0 +1,64 @@
+.treks { font-size: .9rem; line-height: 1.55; color: var(--text-body); overflow-wrap: anywhere; }
+.treks small {
+  display: flex; align-items: center; gap: .4rem;
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .08em;
+  font-weight: 650; color: var(--color-rust-strong);
+}
+.treks a { color: var(--color-info-strong); text-underline-offset: 3px; }
+.treks h2 { font: 400 1.6rem/1.15 Georgia, serif; margin: .55rem 0; color: var(--text-heading); }
+.treks h2 a { color: inherit; text-decoration: none; }
+.treks h2 a:hover { color: var(--color-primary); }
+.treks p { margin: .6rem 0 1rem; }
+.trek-header {
+  position: relative; overflow: hidden; isolation: isolate; border-radius: 18px;
+  padding: clamp(1.35rem, 4vw, 3.3rem); background: #173d3c; color: #fff9ed;
+}
+.trek-header svg { position: absolute; right: 0; bottom: 0; width: 43%; z-index: -1; }
+.trek-header div { max-width: 61%; }
+.trek-header small { color: #f4c699; }
+.trek-header h1 { font: 400 clamp(2.4rem, 5vw, 4.2rem)/1.05 Georgia, serif; letter-spacing: -.04em; margin: .6rem 0; color: inherit; }
+.trek-header p { max-width: 54ch; margin-bottom: 0; color: #e2eee7; font-size: 1rem; }
+.trek-search { display: flex; flex: 1 1 15rem; position: relative; align-items: center; }
+.trek-search svg { position: absolute; left: .85rem; }
+.trek-search input.input-box { padding-left: 2.4rem; min-width: 0; }
+.treks .directory-tools select { flex: 1 1 9rem; min-width: 0; }
+.trek-grid, .trek-columns, .trek-columns aside { display: grid; gap: 1.15rem; }
+.trek-grid { grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr)); margin: 1.35rem 0; }
+.treks .glass-card { padding: clamp(1rem, 2vw, 1.65rem); min-width: 0; }
+.trek-grid article { display: flex; flex-direction: column; border-top: 3px solid var(--border-info); }
+.trek-grid article:focus-within, .trek-grid article:hover { border-top-color: var(--color-primary); }
+.trek-grid article p { flex: 1; margin-top: 0; }
+.trek-grid article span, .trek-note, .treks .listing-actions span { font-size: .82rem; color: var(--text-muted); }
+.treks .listing-actions { margin-top: 1rem; }
+.treks .listing-actions button { min-height: 38px; padding: .55rem .95rem; }
+.trek-grid .listing-actions button:first-child { background: var(--color-info-strong); color: white; }
+.trek-columns { grid-template-columns: minmax(340px, 2fr) minmax(0, 3fr); margin: 1.25rem 0; align-items: start; }
+.trek-columns aside { min-width: 0; }
+.trek-columns aside label { display: block; font-weight: 600; font-size: .82rem; margin-top: .7rem; }
+.trek-columns .input-box { display: block; margin-top: .35rem; width: 100%; min-width: 0; padding: .66rem; }
+.trek-days { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .55rem; }
+.trek-days .input-box { font-size: .84rem; padding: .66rem .25rem; }
+.trek-notice, .trek-transfer { border-radius: 9px; padding: 1rem; font-size: .86rem; background: #faf0df; }
+.trek-transfer, aside .trek-notice { background: var(--surface-info-soft); }
+.trek-transfer strong, .trek-stage strong { display: block; color: var(--text-heading); margin: .2rem 0; font-size: 1rem; }
+.trek-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; font-size: .84rem; }
+.trek-stage { display: flex; gap: 1rem; padding: 1.1rem 0; cursor: pointer; border-top: 1px solid var(--border-warm); }
+.trek-stage input { flex: 0 0 20px; width: 20px; height: 20px; cursor: pointer; }
+.trek-stage:has(:checked) strong { color: var(--color-money); }
+.treks progress, .trek-stage input { accent-color: var(--color-info-strong); }
+.treks progress { width: 100%; height: .6rem; display: block; margin: -.6rem 0 .8rem; }
+@media (max-width: 1050px) {
+  .navbar-container { flex-wrap: wrap; }
+  .navbar-container > div:last-child { flex-wrap: wrap; max-width: 100%; }
+  .nav-feature-button span { display: none; }
+}
+@media (max-width: 800px) {
+  .trek-columns { grid-template-columns: minmax(0, 1fr); }
+  .trek-columns aside { display: contents; }
+  .trek-columns aside > :last-child { order: 3; }
+  .trek-header { padding-bottom: 24vw; }
+  .trek-header div { max-width: 100%; }
+  .trek-header svg { width: 56%; }
+  .treks .directory-tools select { flex-basis: 43%; }
+  .trek-search { flex-basis: 100%; }
+}

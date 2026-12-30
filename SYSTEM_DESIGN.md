@@ -1,11 +1,23 @@
 # WanderAgent system design
 
+## Trek planning
+
+The browser resolves named treks before submitting the city form. The catalogue in `frontend/src/data/treks.js` stores example stages, route variants, editorial effort bands and operator or tourism references. The lazy-loaded planner adds country guidance and external links. It works independently of the city API and model. Changes to access, timing or permit rules require source review and a web release.
+
+Any Indian locality can be used as free text. Its spelling and country are user supplied. Only following the map link sends the locality to Google Maps. Directions end at the Indian transfer point. The user confirms international connections separately. Travel days are user allowances. The calendar uses whole UTC days from an India-local default date and never compresses route stages to fit city trip limits.
+
+Share links contain only the route slug. Tab storage holds travel dates, connections and origin per route. Device storage holds saved routes and completion by route, stage index and stop name. Repeated stops stay independent. Preserve route slugs across revisions and review progress keys if reordering stages. Exported text includes the origin, dates and references. Live GPS, route clearance, accommodation availability and rescue support are outside this feature.
+
 ## Request flow
 
 ```mermaid
 flowchart TD
     Browser[React client] -->|GET /api/guides| Directory[Flask directory with ETag]
     Directory --> Snapshot[(Versioned listings.json)]
+    Browser -->|Trek slug or alias| Trek[Local route catalogue]
+    Trek --> Calendar[Travel days plus fixed stages plus reserve and return]
+    Calendar --> File[Offline text export]
+    Calendar --> Browser
     Browser -->|POST /api/plan-trip| Validator[Validate dates, group and budget]
     Validator --> Resolver[Resolve destination and Indian origin]
     Resolver -->|Listed| Schedule[Schedule curated sights]

@@ -104,6 +104,7 @@ export default function LandingPage({ onStart, onPickDestination, onExploreGems 
               Start planning <ArrowRight size={17} />
             </a>
             <a className="lp-btn lp-btn-ghost" href="#places">Explore places</a>
+            <a className="lp-btn lp-btn-ghost" href="#treks">Plan a trek</a>
           </div>
           <ul className="lp-proof lp-anim" style={{ "--d": "320ms" }}>
             <li><Check size={15} /> Live maps, routes &amp; weather</li>

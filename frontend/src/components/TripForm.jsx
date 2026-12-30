@@ -1,3 +1,4 @@
+import { treks, matchTrek } from "../data/treks";
 import { quantity, todayInIndia, shiftDate, tripDays, matchingGuide } from "../services/trips";
 import React, { useState, useEffect, useRef } from "react";
 import {
@@ -57,6 +58,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
   const [returnDate, setReturnDate] = useState(draft?.return_date || shiftDate(today, 3));
   const durationDays = tripDays(departureDate, returnDate);
   const [extended, setExtended] = useState(draft?.mode === "extended");
+  const trek = matchTrek(destination);
   const guide = matchingGuide(catalog?.guides || [], destination);
   const listed = guide && (guide.country !== "India" || !extended);
 
@@ -98,6 +100,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (trek) return onSubmit({ trek, origin: startingLocation.trim(), date: departureDate });
     onSubmit({
       mode: listed ? "listed" : "extended",
       destination: destination.trim(),
@@ -141,20 +144,24 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
 
       <form onSubmit={handleSubmit}>
         <div className="directory-pick">
-          <label className="form-label" htmlFor="guide-select">Tourism & operator listings</label>
-          <select className="input-box" id="guide-select" value={guide?.city || ""}
+          <label className="form-label" htmlFor="guide-select">Listed destinations & treks</label>
+          <select className="input-box" id="guide-select" value={trek?.name || guide?.city || ""}
             onChange={e => {
-              const g = catalog.guides.find(item => item.city === e.target.value);
-              setDestination(g ? g.city + ", " + g.country : "");
+              const g = catalog?.guides?.find(item => item.city === e.target.value);
+              setDestination(g ? g.city + ", " + g.country : e.target.value);
               setExtended(false);
             }}>
             <option value="">Enter another Indian destination below</option>
+            <optgroup label="Trekking itineraries">
+              {treks.map(t => <option key={t.slug} value={t.name}>{t.name}, {t.country}</option>)}
+            </optgroup>
             {["India", "Nepal", "Bhutan"].map(name => <optgroup label={name} key={name}>
               {catalog?.guides?.filter(g => g.country === name).map(g =>
                 <option key={g.city} value={g.city}>{g.city}, {g.country}</option>)}
             </optgroup>)}
           </select>
-          {!catalog ? <p role="status">Loading listings…</p> : catalog.error ?
+          {trek ? <p>{trek.name} · {trek.country} · {trek.stages.length} days from {trek.gateway}, plus travel from India.
+            Adjust your travel days on the next screen.</p> : !catalog ? <p role="status">Loading listings…</p> : catalog.error ?
             <p role="alert">Directory unavailable. <button className="pill-btn" type="button" onClick={onRetry}>Retry listings</button></p> :
             <p>{listed ? "Only linked listings. Arrange your days and track operator quotes. No live rates or bookings." :
               "Extended India planner with budget estimates and community suggestions. Choose a listed city above for official sources."}</p>}
@@ -196,7 +203,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
           {/* Destination */}
           <div className="form-group">
             <label className="form-label" htmlFor="destination-input">
-              <MapPin size={15} color="var(--accent-cyan)" /> Destination City / Region
+              <MapPin size={15} color="var(--accent-cyan)" /> Destination City / Region / Trek
             </label>
             <input
               id="destination-input"
@@ -205,7 +212,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
               maxLength={120}
               value={destination}
               onChange={(e) => setDestination(e.target.value)}
-              placeholder="e.g. Udaipur, Goa, Jaipur, Kerala, Manali"
+              placeholder="e.g. Jaipur, Annapurna Base Camp, EBC"
               required
             />
             <div className="quick-pills">
@@ -249,6 +256,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
             />
           </div>
 
+          {!trek && <>
           <div className="form-group">
             <label className="form-label" htmlFor="return-date">
               <Calendar size={15} color="var(--accent-amber)" /> Return Date {durationDays >= 1 && `(${quantity(durationDays, "day")} · ${quantity(durationDays - 1, "night")})`}
@@ -385,8 +393,10 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
               <option value="Wheelchair Accessible">Wheelchair / Elevator Accessible Priority</option>
             </select>
           </div>
+          </>}
         </div>
 
+        {!trek && <>
         {/* Budget Inclusions Checkboxes */}
         <div style={{ background: "rgba(15, 22, 36, 0.6)", padding: "1rem", borderRadius: "var(--radius-md)", border: "1px solid var(--border-subtle)", marginBottom: "1.5rem" }}>
           <div style={{ fontSize: "0.82rem", fontWeight: 700, color: "var(--text-secondary)", marginBottom: "0.6rem", textTransform: "uppercase" }}>
@@ -491,12 +501,13 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
         </div>
 
         </>}
+        </>}
         {/* Submit */}
         <button
           type="submit"
           className="btn-primary"
           id="generate-plan-btn"
-          disabled={isLoading || !catalog || !destination.trim() || !startingLocation.trim()}
+          disabled={isLoading || (!trek && !catalog) || !destination.trim() || !startingLocation.trim()}
         >
           {isLoading ? (
             <>
@@ -506,7 +517,7 @@ export default function TripForm({ onSubmit, isLoading, initialDestination, cata
           ) : (
             <>
               <ArrowRight size={18} />
-              Create my trip plan
+              {trek ? "Plan my trek" : "Create my trip plan"}
             </>
           )}
         </button>

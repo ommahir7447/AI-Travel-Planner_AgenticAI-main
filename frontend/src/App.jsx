@@ -14,16 +14,19 @@ import { readRecord, writeRecord } from "./services/trips";
 import { getGuides, checkBackendHealth, planTripWithAgent } from "./services/api";
 import { Loader2, AlertCircle } from "lucide-react";
 
+const Treks = lazy(() => import("./components/Treks"));
 const LandingPage = lazy(() => import("./components/LandingPage"));
 const ItineraryView = lazy(() => import("./components/ItineraryView"));
 
 export default function App() {
   const getPageFromHash = () => {
     const route = window.location.hash.replace(/^#/, "");
+    if (route === "treks" || route.startsWith("treks/")) return route;
     return ["planner", "results", "gems", "places"].includes(route) ? route : "home";
   };
 
   const [route, setCurrentPage] = useState(getPageFromHash);
+  const [trekDraft, setTrekDraft] = useState(() => readRecord("sessionStorage", "wander.treks.v1"));
   const [backendStatus, setBackendStatus] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -49,6 +52,11 @@ export default function App() {
   }};
   const currentPage = route === "results" && !tripPlan ? "planner" : route;
   const retry = () => { setCatalog(null); setAttempt(a => a + 1); };
+  function editTrek(slug, fields) {
+    const next = { ...trekDraft, [slug]: fields };
+    setTrekDraft(next);
+    if (!writeRecord("sessionStorage", "wander.treks.v1", next)) setStorageError(true);
+  }
   function persistPlan(plan) {
     if (!writeRecord("sessionStorage", "wander.trip.v1", plan)) setStorageError(true);
     setTripPlan(plan);
@@ -133,6 +141,11 @@ export default function App() {
   }, [currentPage, route]);
 
   const handlePlanSubmit = async (formData) => {
+    if (formData.trek) {
+      editTrek(formData.trek.slug, { origin: formData.origin, date: formData.date });
+      navigateTo("treks/" + formData.trek.slug);
+      return;
+    }
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
@@ -175,6 +188,10 @@ export default function App() {
 
       <main className="main-content">
         {storageError && <p role="alert">Browser storage unavailable. Changes will be lost on refresh.</p>}
+        {(currentPage === "treks" || currentPage.startsWith("treks/")) &&
+          <Suspense fallback={<p role="status">Loading treks…</p>}>
+          <Treks slug={currentPage.slice(6)} draft={trekDraft} editTrek={editTrek} tracker={tracker} navigate={navigateTo}/>
+          </Suspense>}
         {currentPage === "places" && <Directory catalog={catalog} tracker={tracker}
           onPick={pickDestination} onRetry={retry}/>}
         {currentPage === "home" && (
@@ -201,7 +218,7 @@ export default function App() {
               <button type="button" className="text-back-button" onClick={() => navigateTo("home")}>← Back to introduction</button>
               <span className="hero-edition">YOUR JOURNEY</span>
               <h1>Plan your trip</h1>
-              <p>Explore India, Nepal and Bhutan. <a href="#places">Browse listings & saved places</a>
+              <p>Explore India, Nepal and Bhutan. <a href="#places">Browse listings & saved places</a> · <a href="#treks">Plan a trek</a>
                 {tripPlan && <> · <a href="#results">Resume {tripPlan.destination}</a></>}</p>
             </div>
             <TripForm

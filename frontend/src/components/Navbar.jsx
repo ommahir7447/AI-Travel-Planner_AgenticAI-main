@@ -1,5 +1,5 @@
 import React from "react";
-import { Compass, CircleHelp, Gem, MapPinned } from "lucide-react";
+import { Compass, CircleHelp, Gem, MapPinned, Mountain } from "lucide-react";
 
 export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenUniqueness, onOpenGems, onRefreshStatus, isScrolled }) {
   const isOnline = backendStatus?.status === "healthy";
@@ -25,6 +25,9 @@ export default function Navbar({ backendStatus, currentPage, onNavigate, onOpenU
               {currentPage === "results" ? "Plan another trip" : "Plan a trip"}
             </button>
           )}
+          {currentPage !== "treks" && <button type="button" aria-label="Treks" className="nav-feature-button" onClick={() => onNavigate("treks")}>
+            <Mountain size={16}/> <span>Treks</span>
+          </button>}
           {currentPage !== "places" && <button type="button" aria-label="Explore places" className="nav-feature-button" onClick={() => onNavigate("places")}>
             <MapPinned size={16}/> <span>Explore places</span>
           </button>}
