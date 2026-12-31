@@ -15,6 +15,17 @@ export async function checkBackendHealth() {
   return { status: "offline" };
 }
 
+export async function getTrekNotices(region, signal) {
+  const res = await fetchApi(activeApiBase + "/treks/notices/" + region, { signal });
+  if (!res.ok) throw new Error("Source unavailable");
+  const data = await res.json();
+  if (!Array.isArray(data?.items) || data.region !== region || !Number.isFinite(Date.parse(data.checked))
+      || data.items.some(item => typeof item?.title !== "string" || typeof item.published !== "string")) {
+    throw new Error("Incomplete bulletin");
+  }
+  return data;
+}
+
 export async function getGuides(signal) {
   const res = await fetchApi(`${activeApiBase}/guides`, { signal });
   if (!res.ok) throw new Error("Directory unavailable");

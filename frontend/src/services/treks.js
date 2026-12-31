@@ -1,3 +1,4 @@
+import { conditionsFor, checks, bookingSearches } from "./trekChecks.js";
 import { treks, normalize, names } from "../data/treks.js";
 import { shiftDate } from "./trips.js";
 
@@ -87,12 +88,13 @@ export function itinerary(trek, fields) {
   const dates = trek.stages.map((_, i) => shiftDate(start, i));
   const last = dates.at(-1);
   const total = out + dates.length + reserve + back;
-  const destination = hub === "Srinagar" ? "Srinagar, Jammu and Kashmir" : hub;
+  const destination = { Srinagar: "Srinagar, Jammu and Kashmir", Manali: "Manali, Himachal Pradesh",
+    Gorakhpur: "Gorakhpur, Uttar Pradesh" }[hub] || hub;
   const params = new URLSearchParams({ api: "1", origin: origin + ", India", destination: destination + ", India" });
   const route = [origin, hub, ...(hub === trek.gateway ? [] : [trek.gateway])]
     .filter((s, i, a) => !i || s.toLowerCase() !== a[i-1].toLowerCase());
   return {
-    dates, total, start, last, date, transfer, hub, seasonNote: seasonNote(trek.season, dates),
+    dates, total, start, last, date, origin, transfer, hub, seasonNote: seasonNote(trek.season, dates),
     arrival: shiftDate(start, -1), returnStart: shiftDate(last, reserve + 1), end: shiftDate(date, total - 1),
     outbound: route.join(" → "), inbound: [...route].reverse().join(" → "),
     map: "https://www.google.com/maps/dir/?" + params,
@@ -108,7 +110,7 @@ export function trekLinks(trek) {
   ];
 }
 
-export function offlinePlan(trek, plan, reserve) {
+export function offlinePlan(trek, plan, reserve, records = {}, adults = 1) {
   return [
     trek.name + " · " + trek.country + " · " + plan.total + " days",
     "Suggested itinerary only. Confirm transfers, sleeping elevations and local access. No bookings or live trail status.",
@@ -118,6 +120,11 @@ export function offlinePlan(trek, plan, reserve) {
     "Extra reserve days: " + reserve,
     plan.returnStart + " to " + plan.end + " · " + plan.inbound, "",
     trek.stay, trek.check, guidance[trek.country].advice, altitude, "",
+    "My confirmations · self-reported · recheck before departure",
+    ...checks.map(label => label + " · " + (records[label] || "Unconfirmed")),
+    "", "Check regional notices · " + conditionsFor(trek).source[1],
+    "Searches for this plan · gateway room for " + adults + " adult(s)",
+    ...bookingSearches(trek, plan, adults).map(([label, date, url]) => label + " · " + date + " · " + url),
     ...trekLinks(trek).map(([name, url]) => name + " · " + url),
   ].join("\n");
 }

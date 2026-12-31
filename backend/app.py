@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+from trek_notices import trek_notices
 from config import Config
 from agent.orchestrator import TravelAgentOrchestrator, LocationNotFoundError
 import traceback
@@ -14,6 +15,7 @@ from tools.trip_monitor import scan_trip
 from tools.hidden_gems import list_gems, gems_near
 
 app = Flask(__name__)
+app.register_blueprint(trek_notices)
 # Enable CORS for all routes so React can communicate seamlessly
 CORS(app, resources={r"/api/*": {"origins": "*"}})
 

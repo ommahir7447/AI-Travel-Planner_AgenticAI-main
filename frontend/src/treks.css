@@ -62,3 +62,25 @@
   .treks .directory-tools select { flex-basis: 43%; }
   .trek-search { flex-basis: 100%; }
 }
+
+.trek-right { display: grid; gap: 1.15rem; min-width: 0; }
+.trek-checks table { width: 100%; text-align: left; margin-top: .75rem; font-size: .84rem; border-collapse: collapse; }
+.trek-checks td, .trek-checks th { padding: .45rem .15rem; border-bottom: 1px solid var(--border-warm); }
+.trek-report { border-left: 3px solid #ae6845; padding-left: .85rem; font-size: .86rem; }
+.trek-checks .listing-actions, .trek-checks .trek-links { margin-bottom: 1rem; }
+.trek-checks input[type=file] { display: block; width: 100%; margin-top: .35rem; }
+.trail-plot { width: 100%; max-height: 325px; border-radius: 10px; background: #edf3ed; }
+.trek-tools { margin-top: .85rem; background: var(--surface-info-soft); border-radius: 10px; padding: .8rem; }
+.trek-tools summary { cursor: pointer; font-weight: 650; color: var(--color-info-strong); }
+.trek-tools .input-box { text-overflow: ellipsis; }
+.trek-book { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .35rem; margin: .45rem 0; font-size: .85rem; }
+.trek-book time, .trek-tick span { color: var(--text-muted); font-weight: 400; font-size: .78rem; }
+.trek-tick { cursor: pointer; }
+.trek-tick input { margin-right: .5rem; width: 18px; height: 18px; vertical-align: middle; }
+.trek-tools button:disabled, .trek-checks button:disabled { opacity: .6; cursor: wait; }
+@media(max-width:800px) {
+  .trek-right { display: contents; }
+  .trek-columns aside > :last-child { order: 1; }
+  .trek-checks table { font-size: .73rem; }
+}
+.trek-columns [id^="trek-"] { scroll-margin-top: 8rem; }

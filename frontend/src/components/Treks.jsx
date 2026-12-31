@@ -3,6 +3,9 @@ import { ArrowRight, Bookmark, Download, Mountain, Route, Search } from "lucide-
 import { treks } from "../data/treks";
 import { todayInIndia, quantity } from "../services/trips";
 import { stageKey, altitude, connections, findTreks, guidance, itinerary, offlinePlan, trekLinks } from "../services/treks";
+import { Conditions, RoadCheck, Reservations } from "./TrekChecks";
+import { checkKey, checks } from "../services/trekChecks";
+import TrailGPS from "./TrailGPS";
 import "../treks.css";
 
 const savedKey = t => "trek|" + t.slug;
@@ -105,17 +108,29 @@ function TrekPlan({ trek, tracker, draft, update, back }) {
     fields[key] = Number.isInteger(value) && value >= min && value <= (key === "via" ? hubs.length - 1 : 14)
       ? value : fallback;
   }
-  const change = (key, value) => update({ ...fields, [key]: value });
+  const adults = [1,2,3,4].includes(draft?.adults) ? draft.adults : 1;
+  const change = (key, value) => update({ ...fields, adults, [key]: value });
   const plan = itinerary(trek, fields);
+  const signature = plan.error ? null : checkKey(trek, plan, adults);
+  const records = Object.fromEntries(checks.flatMap(label => {
+    const stamp = draft?.signature === signature && draft?.records?.[label];
+    return typeof stamp === "string" && Number.isFinite(Date.parse(stamp)) ? [[label, stamp]] : [];
+  }));
+  const mark = (label, stamp) => update({ ...fields, adults, signature,
+    records: { ...records, [label]: stamp } });
   const count = trek.stages.filter((_, i) => tracker.items[stageKey(trek, i)] === "visited").length;
   const [hub, transfer] = hubs[fields.via];
 
   return <section className="workflow-page treks">
     <div className="workflow-page-heading"><button className="text-back-button" onClick={back}>← All treks</button></div>
     <Header title={trek.name} intro={trek.brief} label={(trek.region || trek.country) + " / " + trek.level + " / " + trek.stages.length + " days from " + trek.gateway}/>
+    <nav aria-label="Jump to trek section" className="listing-actions trek-jump">
+      {["Travel", "Conditions", "Availability", "GPS", "Day by day"].map(label =>
+        <button key={label} onClick={() => document.getElementById("trek-" + label.split(" ")[0])?.scrollIntoView()}>{label}</button>)}
+    </nav>
     <div className="trek-columns">
       <aside>
-        <div className="glass-card">
+        <div id="trek-Travel" className="glass-card">
           <h2><Route size={21}/> From India</h2>
           <label>Starting town or village in India
             <input className="input-box" type="text" maxLength={120} placeholder="e.g. Bhuj, Gujarat"
@@ -139,7 +154,7 @@ function TrekPlan({ trek, tracker, draft, update, back }) {
                 </select>
               </label>)}
           </div>
-          <p className="trek-note">Travel days are adjustable allowances. Town names and transport availability are unverified.</p>
+          <p className="trek-note">Travel days are adjustable allowances. Use the road estimate below or enter your own timing. Changing dates, guests or connections clears confirmations.</p>
           {plan.error ? <p role="status">{plan.error}</p> : <>
             <p className="trek-notice" role="status">
               <strong>{plan.total} days · {span(plan.date, plan.end)}</strong><br/>{plan.outbound}
@@ -147,15 +162,19 @@ function TrekPlan({ trek, tracker, draft, update, back }) {
             {plan.seasonNote && <p role="status"><strong>{trek.season}</strong> · {plan.seasonNote}</p>}
             {fields.date < today && <p role="alert">This departure has passed. Choose a future date for a new trip.</p>}
             <a target="_blank" rel="noopener noreferrer" href={plan.map}>Map the Indian leg to {hub} ↗</a>
+            <RoadCheck key={plan.outbound} plan={plan} trek={trek}
+              apply={days => update({ ...fields, adults, out: days, back: days })}/>
           </>}
           <div className="listing-actions">
             <Save tracker={tracker} trek={trek}/>
             {!plan.error && <a download={trek.slug + ".txt"}
-              href={"data:text/plain;charset=utf-8," + encodeURIComponent(offlinePlan(trek, plan, fields.reserve))}>
+              href={"data:text/plain;charset=utf-8," + encodeURIComponent(offlinePlan(trek, plan, fields.reserve, records, adults))}>
               <Download size={16}/> Download itinerary</a>}
           </div>
           <p className="trek-note">Saved routes and ticks stay on this device. Dates and origin stay in this tab. Download for offline use.</p>
         </div>
+        <Reservations trek={trek} plan={plan} adults={adults} changeAdults={n => change("adults", n)}
+          records={records} mark={mark}/>
         <div className="glass-card">
           <small>Before you book</small>
           <h2>Stay & meals</h2>
@@ -170,12 +189,15 @@ function TrekPlan({ trek, tracker, draft, update, back }) {
           </div>
         </div>
       </aside>
-      <div className="glass-card trek-schedule">
+      <div className="trek-right">
+        <Conditions trek={trek} plan={plan}/>
+        <TrailGPS trek={trek}/>
+        <div id="trek-Day" className="glass-card trek-schedule">
         <small>Typical window · {trek.season}</small>
         <h2>Day by day</h2>
         <p>{trek.check}</p>
         <p className="trek-notice">{altitude}</p>
-        <p className="trek-note">Check local conditions before each stage. This outline has no live access or navigation data.</p>
+        <p className="trek-note">Check local conditions before each stage. A forecast or GPS track cannot confirm trail access.</p>
         {!plan.error && <div className="trek-transfer"><small>{span(plan.date, plan.arrival)} · Outward</small>
           <strong>{plan.outbound}</strong>{plan.transfer}. Stay in {trek.gateway} before day 1.</div>}
         <p role="status">{count} of {trek.stages.length} route days completed</p>
@@ -193,6 +215,7 @@ function TrekPlan({ trek, tracker, draft, update, back }) {
           {fields.reserve > 0 && <p>Keep {quantity(fields.reserve, "extra day")} free for delays before travelling back.</p>}
           <small>{span(plan.returnStart, plan.end)} · Return</small><strong>{plan.inbound}</strong>
         </div>}
+      </div>
       </div>
     </div>
   </section>;
